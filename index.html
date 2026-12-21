@@ -404,7 +404,7 @@ function journalView(){
   const today = new Date().toISOString().slice(0, 10);
   view().innerHTML = `<div class="head jtop"><button class="btn" id="newPost" type="button">+ Nuevo artículo</button></div>
   <div class="list">${JFILES.map((f, i) => `<button class="item" type="button" data-i="${i}"><img src="${esc(imgUrl(f.json.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.json.es && f.json.es.title || f.json.slug)}</b><small>${esc(f.json.date)} · ${esc(CATS[f.json.cat] || f.json.cat || "")}</small></span>${f.json.draft ? '<span class="tag">Borrador</span>' : ((f.json.date || "") > today ? '<span class="tag">Programado</span>' : "")}</button>`).join("")}</div>`;
-  view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => postEdit(JFILES[+b.dataset.i])));
+  view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => { const f = JFILES[+b.dataset.i]; const live = !f.json.draft && (f.json.date || "") <= today; live ? postView(f) : postEdit(f); }));
   $("#newPost").addEventListener("click", () => postEdit(null));
 }
 function journalOnWeb(){
