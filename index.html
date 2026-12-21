@@ -118,6 +118,8 @@ body.pfull main{padding-top:64px}
 body.pfull #view>.back,body.pfull #view>.head,body.pfull #pm{display:none}
 body.pfull .ptop{display:flex;position:fixed;top:0;left:0;right:0;z-index:22;height:56px;align-items:center;gap:8px;padding:0 10px;padding-top:env(safe-area-inset-top);background:var(--cream);border-bottom:1px solid var(--line)}
 .ptop b{flex:1;min-width:0;font:400 19px/1 var(--serif);color:var(--deep);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jhead{align-items:center}.jrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.jrow #ptS{font:400 26px/1.1 var(--serif);color:var(--deep)}
+.pr2 .btn.small{min-height:34px;padding:0 14px;font-size:10px}
 .ptabs{flex:1;min-width:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ptabs::-webkit-scrollbar{display:none}
 .ptabs button{flex:none;background:none;border:0;padding:8px 11px;border-radius:999px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--taupe);cursor:pointer;white-space:nowrap}
 .ptabs button[aria-pressed=true]{background:var(--wine);color:var(--cream)}
@@ -330,16 +332,137 @@ async function uploadPhoto(file, hint){
 }
 
 /* ---------- Journal ---------- */
+/* ---------- Journal: see the journal as on the web, tap an article, edit it on the page ---------- */
+let JFILES = null;
+const curLang = () => store.get("enfora-admin-plang") || "es";
+const langBtns = (L) => `<div class="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k, t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>`;
+const siteUrl = (L, path) => SITE + (L === "en" ? "" : L + "/") + path;
+function frameShell(L, row2){
+  const wide = matchMedia("(min-width:900px)").matches;
+  document.body.classList.toggle("pfull", !wide);
+  return `${wide ? `<div class="head jhead"><div class="jrow">${row2}</div>${langBtns(L)}</div>` : `<div class="ptop"><div class="pr1"><nav class="ptabs" aria-label="Páginas"></nav>${langBtns(L)}</div><div class="pr2">${row2}</div></div>`}
+    <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe></div></div>`;
+}
+const FRAME_CSS = "#ec{display:none!important}.rv,.reveal{opacity:1!important;transform:none!important}";
+async function loadFrame(frame, url, css, onLoad){
+  let html = "";
+  try { html = await (await fetch(url, {cache: "no-store"})).text(); } catch (e) {}
+  if (!html) { frame.closest(".pv").innerHTML = '<p class="empty">No se ha podido cargar la página.</p>'; return; }
+  html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, '<head><base href="' + url + '">').replace(/<\/head>/i, "<style>" + FRAME_CSS + css + "</style></head>");
+  frame.addEventListener("load", () => { let fd = null; try { fd = frame.contentDocument; } catch (e) {} if (fd) onLoad(fd, frame.contentWindow); });
+  frame.srcdoc = html;
+}
 async function journalList(){
   loading();
-  let files;
-  try { files = (await api({action: "list", path: "blog/posts"})).files.filter((f) => f.json); }
+  try { JFILES = (await api({action: "list", path: "blog/posts"})).files.filter((f) => f.json); }
   catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
-  files.sort((a, b) => (b.json.date || "").localeCompare(a.json.date || "") || (b.json.order || 0) - (a.json.order || 0));
-  view().innerHTML = `<div class="head"><div><span class="lbl">Journal</span><h2>Artículos <em>y casos.</em></h2></div><button class="btn" id="newPost" type="button">Nuevo artículo</button></div>
-  <div class="list">${files.map((f, i) => `<button class="item" type="button" data-i="${i}"><img src="${esc(imgUrl(f.json.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.json.es && f.json.es.title || f.json.slug)}</b><small>${esc(f.json.date)} · ${esc(CATS[f.json.cat] || f.json.cat || "")}</small></span>${f.json.draft ? '<span class="tag">Borrador</span>' : (f.json.date > new Date().toISOString().slice(0,10) ? '<span class="tag">Programado</span>' : "")}</button>`).join("")}</div>`;
-  view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => postEdit(files[+b.dataset.i])));
-  $("#newPost").addEventListener("click", () => postEdit(null));
+  JFILES.sort((a, b) => (b.json.date || "").localeCompare(a.json.date || "") || (b.json.order || 0) - (a.json.order || 0));
+  journalView();
+}
+function journalView(){
+  const L = curLang(), today = new Date().toISOString().slice(0, 10);
+  const drafts = JFILES.filter((f) => f.json.draft || (f.json.date || "") > today);
+  view().innerHTML = frameShell(L, `<button class="btn small" id="jNew" type="button">+ Nuevo artículo</button>${drafts.length ? `<button class="btn ghost small" id="jDr" type="button">Borradores y programados (${drafts.length})</button>` : ""}`);
+  paintTabs();
+  view().querySelectorAll(".lsw button").forEach((b) => b.onclick = () => { store.set("enfora-admin-plang", b.dataset.l); journalView(); });
+  $("#jNew").onclick = () => { document.body.classList.remove("pfull"); postEdit(null); };
+  const dr = $("#jDr"); if (dr) dr.onclick = () => draftsList(drafts);
+  loadFrame($("#pvF"), siteUrl(L, "blog/index.html"), "a.card{outline:1px dashed transparent}a.card:hover{outline-color:#A64C54}", (fd) => {
+    fd.addEventListener("click", (e) => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); e.stopPropagation();
+      const m = (a.getAttribute("href") || "").match(/([a-z0-9-]+)\.html(?:#.*)?$/); const f = m && JFILES.find((x) => x.json.slug === m[1]);
+      if (f) postView(f); else toast("Toca un artículo para abrirlo."); }, true);
+  });
+}
+function draftsList(list){
+  document.body.classList.remove("pfull");
+  view().innerHTML = `<button class="back" type="button">← Journal</button><div class="head"><div><span class="lbl">Journal</span><h2>Borradores <em>y programados.</em></h2></div></div>
+  <p class="hint" style="margin:-8px 0 16px">Todavía no están en la web, así que se editan aquí. Cuando quites «Borrador» y llegue su fecha, aparecerán en el Journal.</p>
+  <div class="list">${list.map((f, i) => `<button class="item" type="button" data-i="${i}"><img src="${esc(imgUrl(f.json.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.json.es && f.json.es.title || f.json.slug)}</b><small>${esc(f.json.date)}</small></span><span class="tag">${f.json.draft ? "Borrador" : "Programado"}</span></button>`).join("")}</div>`;
+  view().querySelector(".back").onclick = () => journalView();
+  view().querySelectorAll(".item").forEach((b) => b.onclick = () => postEdit(list[+b.dataset.i]));
+}
+const GEAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function postView(file){
+  const L = curLang();
+  const p = structuredClone(file.json); let sha = file.sha;
+  const save = async () => { const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(p), message: "Admin: edita artículo " + p.slug}); sha = r.sha; file.sha = sha; file.json = structuredClone(p); };
+  let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
+  const url = siteUrl(L, "blog/" + p.slug + ".html");
+  view().innerHTML = frameShell(L, `<button class="plist" id="pBack" type="button" aria-label="Volver al Journal">←</button><span id="ptS">${esc(p[L] && p[L].title || p.slug)}</span><button class="plist" id="pSet" type="button" aria-label="Ajustes del artículo">${GEAR}</button>${histBtns()}`) + `
+    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["bold","italic","h2","ul","link","img"])}<div class="ib-row">${histBtns()}<a class="btn ghost small" target="_blank" rel="noopener" href="${url}">Ver en la web</a><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
+    <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><span class="lbl">Ajustes del artículo</span><button type="button" class="btn small" id="shOk">Listo</button></div>
+      <label class="field"><span>Fecha</span><input class="inp" type="date" data-k="date" value="${esc(p.date)}"></label>
+      <label class="field"><span>Categoría</span><select class="inp" data-k="cat">${Object.entries(CATS).map(([v, t]) => `<option value="${v}" ${p.cat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label class="field"><span>Minutos de lectura</span><input class="inp" type="number" min="1" data-k="read" value="${esc(p.read)}"></label>
+      <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="draft" ${p.draft ? "checked" : ""}> <span style="margin:0">Borrador: quitarlo de la web</span></label>
+      <p class="hint">La portada se cambia tocando la foto grande del artículo.</p>
+      <button class="btn ghost small danger" id="del" type="button" style="margin-top:18px">Borrar artículo</button></div></div>`;
+  paintTabs();
+  view().querySelectorAll(".lsw button").forEach((b) => b.onclick = () => { if (!leaveOk()) return; clean(); store.set("enfora-admin-plang", b.dataset.l); postView(file); });
+  $("#pBack").onclick = () => { if (leaveOk()) { clean(); journalView(); } };
+  const sheet = $("#sheet"); $("#pSet").onclick = () => sheet.hidden = false; $("#shOk").onclick = () => sheet.hidden = true;
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
+  sheet.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
+  $("#del").onclick = async () => { if (!confirm("¿Borrar este artículo? No se puede deshacer desde aquí.")) return;
+    try { await api({action: "delete", path: file.path, sha}); clean(); toast("Artículo borrado. Desaparece de la web en unos minutos."); JFILES = JFILES.filter((f) => f !== file); journalView(); } catch (e) { toast(errMsg(e), 6000); } };
+  const ibar = $("#ibar");
+  const placeBar = () => { const vv = window.visualViewport; ibar.style.bottom = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px" : "0px"; };
+  if (window.visualViewport) { visualViewport.addEventListener("resize", placeBar); visualViewport.addEventListener("scroll", placeBar); }
+  let fd = null, fw = null, h1 = null, dek = null, body = null, hero = null, active = null, fRange = null;
+  const prepBody = () => {
+    body.querySelectorAll("img").forEach((im) => { const os = (im.getAttribute("src") || "").split(SITE).join(""); im.dataset.os = os.startsWith("blob:") || os.startsWith("https:") ? im.dataset.os : "../" + os.replace(/^(\.\.\/)+/, "");
+      if (im.hasAttribute("srcset")) im.dataset.oss = im.getAttribute("srcset").split(SITE).join("").replace(/(^|,\s*)(\.\.\/)*img\//g, "$1../img/"); });
+    body.querySelectorAll("figure,div[class],.pal,.stage,table").forEach((x) => { if (x.parentElement.closest("[contenteditable=false]")) return; x.setAttribute("contenteditable", "false"); if (x.tagName !== "FIGURE") x.classList.add("blk-x"); });
+    body.querySelectorAll("figure figcaption").forEach((c) => c.setAttribute("contenteditable", "true"));
+  };
+  const readBody = () => editorToBody(body).replace(/\s(?:width|height|fetchpriority)="[^"]*"/g, "");
+  const fill = () => { h1.textContent = p[L].title || ""; dek.textContent = p[L].dek || ""; let b = p[L].body || ""; if (b && !/^\s*</.test(b)) b = mdToHtml(b);
+    body.innerHTML = b.replace(/(?:\.\.\/)+img\//g, SITE + "img/"); prepBody();
+    body.querySelectorAll("img").forEach((im) => { const o = im.dataset.os; if (o && o.includes("img/uploads/")) { im.removeAttribute("srcset"); im.src = RAW + o.replace(/^(\.\.\/)+/, ""); } }); };
+  const onIn = (e) => { const t = e.target.closest("h1,.dek,.body"); if (!t) return;
+    if (t === h1) p[L].title = h1.textContent.replace(/\s+/g, " ").trim(); else if (t === dek) p[L].dek = dek.textContent.replace(/\s+/g, " ").trim(); else p[L].body = readBody();
+    if (t === h1) $("#ptS").textContent = p[L].title; mark(); };
+  loadFrame($("#pvF"), url, "[contenteditable=true]{outline:1px dashed rgba(166,76,84,.45);outline-offset:6px;border-radius:2px;cursor:text}[contenteditable=true]:focus{outline:2px solid #681E30}.body [contenteditable=false]{cursor:default}.hero-img img{cursor:pointer}.body figcaption:empty::before{content:'Pie de foto (opcional)';opacity:.5}", (doc, win) => {
+    fd = doc; fw = win;
+    h1 = fd.querySelector("article h1"); dek = fd.querySelector("article .dek"); body = fd.querySelector("article .body"); hero = fd.querySelector(".hero-img img");
+    if (!h1 || !body) { toast("No encuentro el texto de este artículo en la página."); return; }
+    if (!dek) { dek = fd.createElement("p"); dek.className = "dek"; h1.after(dek); }
+    prepBody();
+    [h1, dek, body].forEach((x) => x.setAttribute("contenteditable", "true"));
+    fd.addEventListener("focusin", (e) => { const t = e.target.closest("h1,.dek,.body"); if (t) { active = t; ibar.hidden = false; placeBar(); ibar.querySelectorAll('[data-f="h2"],[data-f="ul"],[data-f="img"]').forEach((b) => b.disabled = t !== body); } });
+    fd.addEventListener("input", onIn);
+    fd.addEventListener("keydown", (e) => { if (e.key === "Enter" && active && active !== body) { e.preventDefault(); } });
+    fd.addEventListener("paste", (e) => { if (!active) return; e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain");
+      if (active === body) fd.execCommand("insertHTML", false, t.split(/\n\s*\n/).map((x) => "<p>" + esc(x).replace(/\n/g, "<br>") + "</p>").join("")); else fd.execCommand("insertText", false, t.replace(/\s*\n\s*/g, " ")); }, true);
+    fd.addEventListener("click", (e) => { const a = e.target.closest("a"); if (a) e.preventDefault();
+      if (hero && e.target === hero) changeCover(); }, true);
+    fd.addEventListener("selectionchange", () => { const sl = fw.getSelection(); if (sl.rangeCount && active && active.contains(sl.anchorNode)) fRange = sl.getRangeAt(0).cloneRange(); });
+    hist = makeHist(() => JSON.stringify(p), (v) => { const o = JSON.parse(v); Object.keys(p).forEach((x) => delete p[x]); Object.assign(p, o); fill(); $("#ptS").textContent = p[L].title || p.slug; if (hero) hero.src = imgUrl(p.img); setDirty(save); });
+  });
+  async function changeCover(){ const f = await pickPhoto(); if (!f) return;
+    try { const r = await uploadPhoto(f, p.slug || "portada"); p.img = r.path.replace(/^img\//, ""); hero.removeAttribute("srcset"); hero.src = r.preview; mark(); } catch (e) { toast(errMsg(e), 6000); } }
+  ibar.querySelectorAll("[data-f]").forEach((b) => {
+    b.addEventListener("pointerdown", (e) => e.preventDefault()); b.addEventListener("touchstart", (e) => e.preventDefault(), {passive: false});
+    const go = async (e) => { e.preventDefault(); const c = b.dataset.f; if (!active || b.disabled) return;
+      const sl = fw.getSelection(); active.focus(); if (fRange) { sl.removeAllRanges(); sl.addRange(fRange); }
+      if (c === "img") { const rg = fRange; const f = await pickPhoto(); if (!f) return;
+        try { const u = await uploadPhoto(f, p.slug);
+          const fig = fd.createElement("figure"); fig.className = "in"; fig.setAttribute("contenteditable", "false");
+          const im = fd.createElement("img"); im.src = u.preview; im.dataset.os = "../" + u.path; im.alt = p[L].title || ""; fig.append(im);
+          const cap = fd.createElement("figcaption"); cap.setAttribute("contenteditable", "true"); fig.append(cap);
+          let blk = rg && body.contains(rg.startContainer) ? rg.startContainer : null; while (blk && blk.parentNode !== body) blk = blk.parentNode;
+          if (blk && blk.nextSibling) body.insertBefore(fig, blk.nextSibling); else body.append(fig);
+          const after = fd.createElement("p"); after.innerHTML = "<br>"; fig.after(after); fig.scrollIntoView({block: "center", behavior: "smooth"});
+          p[L].body = readBody(); mark(); } catch (er) { toast(errMsg(er), 6000); } return; }
+      if ((c === "bold" || c === "italic" || c === "link") && sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
+      if (c === "link") { const rg = sl.getRangeAt(0).cloneRange(); const u = prompt("Pega el enlace", "https://"); if (!u || u === "https://") return; active.focus(); sl.removeAllRanges(); sl.addRange(rg); fd.execCommand("createLink", false, /^(https?:|mailto:|tel:|#|\/)/.test(u) ? u : "https://" + u); }
+      else if (c === "h2") fd.execCommand("formatBlock", false, /^h2$/i.test(fd.queryCommandValue("formatBlock")) ? "<p>" : "<h2>");
+      else if (c === "ul") fd.execCommand("insertUnorderedList");
+      else fd.execCommand(c);
+      onIn({target: active}); };
+    b.addEventListener("click", go); b.addEventListener("touchend", go);
+  });
+  $("#ibOk").onclick = () => { ibar.hidden = true; active = null; try { fw.getSelection().removeAllRanges(); fd.activeElement && fd.activeElement.blur(); } catch (e) {} };
 }
 
 function postEdit(file){
@@ -376,7 +499,7 @@ function postEdit(file){
       <div class="rte big" id="rtBody" contenteditable="true"></div>
       <p class="hint">Escribe como en un documento. Para negrita, cursiva o enlace: selecciona las palabras y toca el botón.</p></div>
     ${!isNew ? '<button class="btn ghost small danger" id="del" type="button">Borrar artículo</button>' : ""}`;
-    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); journalList(); } };
+    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); JFILES ? journalView() : journalList(); } };
     view().querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
     view().querySelectorAll("[data-l2]").forEach((el) => el.addEventListener("input", () => { p[lang][el.dataset.l2] = el.value; mark(); }));
     view().querySelectorAll(".langs button").forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
