@@ -2,12 +2,361 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F5E9DA">
 <title>Enfora Studio · Admin</title>
 <link rel="icon" href="https://enforastudio.com/img/logo.svg">
+<link rel="stylesheet" href="https://enforastudio.com/fonts/fonts.css">
+<style>
+:root{--wine:#681E30;--deep:#4A1422;--rose:#A64C54;--blush:#EFB7AE;--cream:#F5E9DA;--paper:#FBF6EF;--ink:#2E1F1A;--taupe:#6F625A;--line:#E2D3C3;
+--serif:"Instrument Serif",Georgia,serif;--sans:"DM Mono",ui-monospace,monospace;--pad:20px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 14px/1.55 var(--sans);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--wine)}
+[hidden]{display:none!important}
+.lbl{font:400 11px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--rose)}
+h1,h2,h3{font-family:var(--serif);font-weight:400;color:var(--deep);margin:0}
+h1 em,h2 em{color:var(--rose)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 26px;border-radius:999px;border:1px solid var(--wine);background:var(--wine);color:var(--cream);font:400 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--wine)}
+.btn.small{min-height:36px;padding:0 16px;font-size:11px}
+.btn:disabled{opacity:.5;cursor:default}
+.field{display:block;margin:0 0 18px}
+.field>span{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--taupe);margin-bottom:6px}
+.inp{width:100%;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--wine)}
+textarea.inp{resize:vertical;min-height:84px;line-height:1.55}
+textarea.body{min-height:340px;font-size:13px}
+.hint{font-size:12px;color:var(--taupe);margin:6px 0 0}
+
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:40px var(--pad)}
+#login .box{width:100%;max-width:380px;text-align:center}
+#login img{width:150px;display:block;margin:0 auto 46px}
+#login h1{font-size:40px;line-height:1.05;margin:0 0 12px}
+#login p{color:var(--taupe);margin:0 0 28px}
+#login form{display:grid;gap:14px;text-align:left}
+#login .msg{margin-top:18px;font-size:13px;color:var(--deep);min-height:1.5em}
+
+/* app */
+header.top{position:sticky;top:0;z-index:5;background:var(--cream);border-bottom:1px solid var(--line)}
+header.top .row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px var(--pad);max-width:1080px;margin:0 auto}
+header.top img{width:92px;display:block}
+nav.tabs{display:flex;gap:4px;padding:0 var(--pad) 10px;max-width:1080px;margin:0 auto;overflow-x:auto}
+nav.tabs button{background:none;border:0;padding:8px 14px;border-radius:999px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--taupe);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-pressed=true]{background:var(--wine);color:var(--cream)}
+.who{font-size:11px;color:var(--taupe);display:flex;gap:12px;align-items:center}
+.who button{background:none;border:0;color:var(--wine);text-decoration:underline;cursor:pointer;padding:0;font-size:11px}
+main{max-width:1080px;margin:0 auto;padding:28px var(--pad) 140px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.head h2{font-size:clamp(34px,6vw,52px);line-height:1}
+.list{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:72px 1fr auto;gap:16px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;text-align:left;width:100%}
+.item:hover{border-color:var(--rose)}
+.item img{width:72px;height:54px;object-fit:cover;border-radius:8px;background:var(--line)}
+.item b{display:block;font:400 19px/1.2 var(--serif);color:var(--deep);font-weight:400}
+.item small{color:var(--taupe);font-size:11px;letter-spacing:.06em}
+.tag{font-size:10px;letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:3px 8px;color:var(--rose);white-space:nowrap}
+.back{background:none;border:0;color:var(--wine);cursor:pointer;padding:0;margin-bottom:18px;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 16px}
+.langs{display:flex;gap:6px;margin:8px 0 18px}
+.langs button{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 16px;font-size:12px;letter-spacing:.1em;cursor:pointer}
+.langs button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:var(--cream)}
+.cover{display:flex;gap:16px;align-items:center;margin-bottom:22px;flex-wrap:wrap}
+.cover img{width:200px;aspect-ratio:3/2;object-fit:cover;border-radius:12px;background:var(--line)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tools button{border:1px solid var(--line);background:var(--paper);border-radius:8px;min-width:38px;height:34px;padding:0 10px;cursor:pointer;font-size:12px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card .more{background:none;border:0;color:var(--wine);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:6px 0 0}
+.card textarea{min-height:60px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.imgs .card img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--line);display:block;margin-bottom:12px}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.colors .card{display:flex;gap:12px;align-items:center}
+.colors input[type=color]{width:48px;height:48px;border:0;border-radius:12px;padding:0;background:none;cursor:pointer}
+.search{max-width:420px;margin-bottom:18px}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--deep);color:var(--cream);padding:14px var(--pad) calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.savebar .in{width:100%;max-width:1080px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.savebar .btn{background:var(--cream);color:var(--deep);border-color:var(--cream)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:12px 18px;border-radius:12px;font-size:13px;z-index:9;max-width:calc(100% - 40px);text-align:center}
+.empty{color:var(--taupe);padding:24px 0}
+.danger{color:#9E2B2B;border-color:#9E2B2B}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(max-width:560px){.who span{display:none}.item{grid-template-columns:56px 1fr}.item img{width:56px;height:44px}.item .tag{grid-column:2;justify-self:start}}
+</style>
 </head>
 <body>
-<script src="https://unpkg.com/@sveltia/cms/dist/sveltia-cms.js"></script>
+
+<section id="login" hidden>
+  <div class="box">
+    <img src="https://enforastudio.com/img/logo.svg" alt="Enfora Studio">
+    <h1>Hola de <em>nuevo.</em></h1>
+    <p>Escribe tu email y te mandamos un enlace para entrar.</p>
+    <form id="loginForm">
+      <label class="field" style="margin:0"><span>Email</span><input class="inp" id="email" type="email" autocomplete="email" required placeholder="hola@enforastudio.com"></label>
+      <button class="btn" id="sendBtn" type="submit">Enviar enlace</button>
+    </form>
+    <div class="msg" id="loginMsg" role="status"></div>
+  </div>
+</section>
+
+<section id="app" hidden>
+  <header class="top">
+    <div class="row">
+      <img src="https://enforastudio.com/img/logo.svg" alt="Enfora Studio">
+      <div class="who"><span id="whoEmail"></span><a href="https://enforastudio.com/es/" target="_blank" rel="noopener">Ver la web</a><button id="logout" type="button">Salir</button></div>
+    </div>
+    <nav class="tabs" aria-label="Secciones">
+      <button type="button" data-tab="journal" aria-pressed="true">Journal</button>
+      <button type="button" data-tab="pages" aria-pressed="false">Páginas</button>
+      <button type="button" data-tab="brand" aria-pressed="false">Marca</button>
+    </nav>
+  </header>
+  <main id="view"></main>
+  <div class="savebar" id="savebar" hidden><div class="in"><span id="saveMsg">Tienes cambios sin guardar.</span><button class="btn" id="saveBtn" type="button">Guardar y publicar</button></div></div>
+</section>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {getFunctions, httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyBBsuy0SrzW_TIdlPImLIj5YadZ9GeQj3w",
+  authDomain: "enfora-admin-ce4f3.firebaseapp.com",
+  projectId: "enfora-admin-ce4f3",
+  storageBucket: "enfora-admin-ce4f3.firebasestorage.app",
+  messagingSenderId: "564466391324",
+  appId: "1:564466391324:web:4ddd6f7a77ab70102fc2d9"
+});
+const auth = getAuth(app);
+auth.languageCode = "es";
+const call = httpsCallable(getFunctions(app, "europe-west1"), "admin");
+const api = async (data) => (await call(data)).data;
+
+const SITE = "https://enforastudio.com/";
+const RAW = "https://raw.githubusercontent.com/sunsiesstudio/enfora-studio/main/";
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const CATS = {ai:"IA", booking:"Reserva", brand:"Marca", case:"Caso (hotel concepto)", geo:"GEO", spas:"Spas", studio:"Estudio", weddings:"Bodas"};
+const LANGS = [["es","Castellano"],["en","English"],["ca","Català"]];
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+function toast(t, ms = 3200){const el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,ms)}
+function errMsg(e){return (e && e.message || "Algo ha fallado.").replace(/^.*?:\s*/, "")}
+
+/* ---------- login ---------- */
+const linkUrl = location.origin + location.pathname;
+$("#loginForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const email = $("#email").value.trim().toLowerCase();
+  const btn = $("#sendBtn"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  try {
+    if (store.get("enfora-pending-link")) { await finishLink(email); return; }
+    await sendSignInLinkToEmail(auth, email, {url: linkUrl, handleCodeInApp: true});
+    store.set("enfora-admin-email", email);
+    $("#loginMsg").innerHTML = "Te hemos enviado un enlace a <b>" + esc(email) + "</b>. Ábrelo en este mismo dispositivo.";
+  } catch (e) { $("#loginMsg").textContent = "No se ha podido enviar: " + errMsg(e); }
+  btn.disabled = false; btn.textContent = "Enviar enlace";
+});
+async function finishLink(email){
+  await signInWithEmailLink(auth, email, location.href);
+  store.del("enfora-pending-link"); store.del("enfora-admin-email");
+  history.replaceState(null, "", linkUrl);
+}
+if (isSignInWithEmailLink(auth, location.href)) {
+  const email = store.get("enfora-admin-email");
+  if (email) finishLink(email).catch((e) => { $("#loginMsg").textContent = "El enlace no vale o ha caducado. Pide otro."; });
+  else { store.set("enfora-pending-link", "1"); $("#loginMsg").textContent = "Escribe otra vez tu email para terminar de entrar."; $("#sendBtn").textContent = "Entrar"; }
+}
+$("#logout").addEventListener("click", () => signOut(auth));
+
+onAuthStateChanged(auth, async (user) => {
+  $("#login").hidden = !!user; $("#app").hidden = !user;
+  if (!user) return;
+  $("#whoEmail").textContent = user.email;
+  show(state.tab);
+});
+
+/* ---------- state ---------- */
+const state = {tab: "journal", dirty: false, onSave: null};
+function setDirty(fn){state.dirty = true; state.onSave = fn; $("#savebar").hidden = false; $("#saveMsg").textContent = "Tienes cambios sin guardar.";}
+function clean(){state.dirty = false; state.onSave = null; $("#savebar").hidden = true;}
+window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
+function leaveOk(){return !state.dirty || confirm("Tienes cambios sin guardar. ¿Salir sin guardar?");}
+$("#saveBtn").addEventListener("click", async () => {
+  if (!state.onSave) return;
+  const b = $("#saveBtn"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try { await state.onSave(); clean(); toast("Guardado. La web se actualiza en unos 2 minutos."); }
+  catch (e) { toast(errMsg(e), 6000); }
+  b.disabled = false; b.textContent = "Guardar y publicar";
+});
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => { if (leaveOk()) { clean(); show(b.dataset.tab); } }));
+function show(tab){
+  state.tab = tab;
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === tab));
+  ({journal: journalList, pages: pagesList, brand: brandEdit})[tab]();
+}
+const view = () => $("#view");
+const loading = () => { view().innerHTML = '<p class="empty"><span class="spin"></span>&nbsp; Cargando…</p>'; };
+
+function imgUrl(src){
+  if (!src) return "";
+  src = src.replace(/^\//, "");
+  if (!src.startsWith("img/")) src = "img/" + src;
+  return (src.startsWith("img/uploads/") ? RAW : SITE) + src.replace(/\.jpg$/, src.startsWith("img/uploads/") ? ".jpg" : ".jpg");
+}
+
+/* ---------- photos ---------- */
+function pickPhoto(){return new Promise((res) => {const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>res(i.files[0]||null);i.click();});}
+async function uploadPhoto(file, hint){
+  const bmp = await createImageBitmap(file);
+  const max = 2400, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", .86));
+  const data = await new Promise((r) => {const fr=new FileReader();fr.onload=()=>r(fr.result.split(",")[1]);fr.readAsDataURL(blob);});
+  const d = new Date().toISOString().slice(0,10).replace(/-/g,"");
+  const name = (hint || file.name.replace(/\.[^.]+$/, "")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40) || "foto";
+  const path = "img/uploads/" + d + "-" + name + "-" + Math.random().toString(36).slice(2,6) + ".jpg";
+  toast("Subiendo foto…", 20000);
+  await api({action: "upload", path, data});
+  toast("Foto subida.");
+  return {path, preview: URL.createObjectURL(blob)};
+}
+
+/* ---------- Journal ---------- */
+async function journalList(){
+  loading();
+  let files;
+  try { files = (await api({action: "list", path: "blog/posts"})).files.filter((f) => f.json); }
+  catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
+  files.sort((a, b) => (b.json.date || "").localeCompare(a.json.date || "") || (b.json.order || 0) - (a.json.order || 0));
+  view().innerHTML = `<div class="head"><div><span class="lbl">Journal</span><h2>Artículos <em>y casos.</em></h2></div><button class="btn" id="newPost" type="button">Nuevo artículo</button></div>
+  <div class="list">${files.map((f, i) => `<button class="item" type="button" data-i="${i}"><img src="${esc(imgUrl(f.json.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.json.es && f.json.es.title || f.json.slug)}</b><small>${esc(f.json.date)} · ${esc(CATS[f.json.cat] || f.json.cat || "")}</small></span>${f.json.draft ? '<span class="tag">Borrador</span>' : (f.json.date > new Date().toISOString().slice(0,10) ? '<span class="tag">Programado</span>' : "")}</button>`).join("")}</div>`;
+  view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => postEdit(files[+b.dataset.i])));
+  $("#newPost").addEventListener("click", () => postEdit(null));
+}
+
+function postEdit(file){
+  const isNew = !file;
+  const p = file ? structuredClone(file.json) : {slug: "", date: new Date().toISOString().slice(0,10), cat: "studio", img: "", read: 4, draft: true,
+    es: {title: "", dek: "", body: ""}, en: {title: "", dek: "", body: ""}, ca: {title: "", dek: "", body: ""}};
+  let sha = file && file.sha, lang = "es", cover = imgUrl(p.img);
+  const mark = () => setDirty(save);
+  async function save(){
+    if (!/^[a-z0-9-]+$/.test(p.slug)) throw new Error("La url solo puede llevar minúsculas, números y guiones.");
+    if (!p.es.title) throw new Error("Falta el título en castellano.");
+    const path = file ? file.path : "blog/posts/" + p.date + "-" + p.slug + ".json";
+    const r = await api({action: "write", path, sha, content: JSON.stringify(p), message: (isNew ? "Admin: nuevo artículo " : "Admin: edita artículo ") + p.slug});
+    sha = r.sha; file = file || {path, sha}; 
+  }
+  const render = () => {
+    const L = p[lang];
+    view().innerHTML = `<button class="back" type="button">← Journal</button>
+    <div class="head"><div><span class="lbl">${isNew ? "Nuevo artículo" : "Editar artículo"}</span><h2>${esc(p.es.title) || "Sin <em>título.</em>"}</h2></div>
+      ${!isNew && !p.draft ? `<a class="btn ghost small" target="_blank" rel="noopener" href="${SITE}es/blog/${esc(p.slug)}.html">Ver en la web</a>` : ""}</div>
+    <div class="cover"><img id="cov" src="${esc(cover)}" alt="" onerror="this.style.visibility='hidden'"><div><button class="btn ghost small" id="covBtn" type="button">Cambiar portada</button><p class="hint">Horizontal, mínimo 1600 px de ancho.</p></div></div>
+    <div class="grid2">
+      <label class="field"><span>Url (sin espacios)</span><input class="inp" data-k="slug" value="${esc(p.slug)}" ${isNew ? "" : "readonly"} placeholder="mi-articulo"></label>
+      <label class="field"><span>Fecha</span><input class="inp" type="date" data-k="date" value="${esc(p.date)}"></label>
+      <label class="field"><span>Categoría</span><select class="inp" data-k="cat">${Object.entries(CATS).map(([v, t]) => `<option value="${v}" ${p.cat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label class="field"><span>Minutos de lectura</span><input class="inp" type="number" min="1" data-k="read" value="${esc(p.read)}"></label>
+    </div>
+    <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="draft" ${p.draft ? "checked" : ""}> <span style="margin:0">Borrador: no se publica todavía</span></label>
+    <div class="langs">${LANGS.map(([k, t]) => `<button type="button" data-l="${k}" aria-pressed="${k === lang}">${t}</button>`).join("")}</div>
+    <label class="field"><span>Título</span><input class="inp" data-l2="title" value="${esc(L.title)}"></label>
+    <label class="field"><span>Entradilla</span><textarea class="inp" data-l2="dek" rows="3">${esc(L.dek)}</textarea></label>
+    <div class="field"><span>Texto</span>
+      <div class="tools"><button type="button" data-t="**|**" title="Negrita"><b>B</b></button><button type="button" data-t="*|*" title="Cursiva"><em>I</em></button><button type="button" data-t="\n\n## |\n\n" title="Subtítulo">H2</button><button type="button" data-t="\n- |" title="Lista">• Lista</button><button type="button" data-t="[|](https://)" title="Enlace">Enlace</button><button type="button" id="inImg" title="Foto">Foto</button></div>
+      <textarea class="inp body" data-l2="body">${esc(L.body)}</textarea>
+      <p class="hint">Puedes escribir en texto normal: una línea en blanco separa párrafos, ## pone un subtítulo y **así** va en negrita.</p></div>
+    ${!isNew ? '<button class="btn ghost small danger" id="del" type="button">Borrar artículo</button>' : ""}`;
+    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); journalList(); } };
+    view().querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
+    view().querySelectorAll("[data-l2]").forEach((el) => el.addEventListener("input", () => { p[lang][el.dataset.l2] = el.value; mark(); }));
+    view().querySelectorAll(".langs button").forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
+    const body = view().querySelector("textarea.body");
+    const insert = (txt) => { const [a, z = ""] = txt.split("|"); const s = body.selectionStart, e = body.selectionEnd, sel = body.value.slice(s, e);
+      body.value = body.value.slice(0, s) + a + sel + z + body.value.slice(e); body.focus(); body.selectionStart = body.selectionEnd = s + a.length + sel.length; body.dispatchEvent(new Event("input")); };
+    view().querySelectorAll(".tools [data-t]").forEach((b) => b.onclick = () => insert(b.dataset.t.replace(/\\n/g, "\n")));
+    $("#inImg").onclick = async () => { const f = await pickPhoto(); if (!f) return; try { const r = await uploadPhoto(f, p.slug); insert(`\n\n![${p[lang].title}](/${r.path})|\n\n`); } catch (e) { toast(errMsg(e), 6000); } };
+    $("#covBtn").onclick = async () => { const f = await pickPhoto(); if (!f) return; try { const r = await uploadPhoto(f, p.slug || "portada"); p.img = r.path.replace(/^img\//, ""); cover = r.preview; $("#cov").src = cover; $("#cov").style.visibility = ""; mark(); } catch (e) { toast(errMsg(e), 6000); } };
+    const del = $("#del");
+    if (del) del.onclick = async () => { if (!confirm("¿Borrar este artículo? No se puede deshacer desde aquí.")) return;
+      try { await api({action: "delete", path: file.path, sha}); clean(); toast("Artículo borrado."); journalList(); } catch (e) { toast(errMsg(e), 6000); } };
+  };
+  render();
+}
+
+/* ---------- Pages ---------- */
+const PAGE_ORDER = ["index","discover","desire","book","anticipate","arrive","presence","brand-experience","complete-journey"];
+const PAGE_NAMES = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia digital","complete-journey":"El viaje completo"};
+async function pagesList(){
+  loading();
+  let files;
+  try { files = (await api({action: "list", path: "content/pages"})).files.filter((f) => f.json); }
+  catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
+  const key = (f) => f.path.split("/").pop().replace(".json", "");
+  files.sort((a, b) => PAGE_ORDER.indexOf(key(a)) - PAGE_ORDER.indexOf(key(b)));
+  view().innerHTML = `<div class="head"><div><span class="lbl">Páginas</span><h2>Textos <em>y fotos.</em></h2></div></div>
+  <div class="list">${files.map((f, i) => { const im = (f.json.images || [])[0]; return `<button class="item" type="button" data-i="${i}"><img src="${esc(im ? imgUrl(im.src).replace(/\.jpg$/, im.src.endsWith(".jpg") ? ".jpg" : "") : "")}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(PAGE_NAMES[key(f)] || f.json.title)}</b><small>${(f.json.texts || []).length} textos · ${(f.json.images || []).length} fotos</small></span></button>`; }).join("")}</div>`;
+  view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => pageEdit(files[+b.dataset.i], PAGE_NAMES[key(files[+b.dataset.i])])));
+}
+function siteImg(src){ src = (src || "").replace(/^\//, ""); return (src.startsWith("img/uploads/") ? RAW : SITE) + src; }
+function pageEdit(file, name){
+  const d = structuredClone(file.json); let sha = file.sha, q = "", tab = "texts";
+  const mark = () => setDirty(async () => { const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha; });
+  const preview = d.file === "index.html" ? SITE + "es/" : SITE + "es/" + d.file;
+  const render = () => {
+    const texts = d.texts.map((t, i) => [t, i]).filter(([t]) => !q || [t.es, t.en, t.ca].join(" ").toLowerCase().includes(q));
+    view().innerHTML = `<button class="back" type="button">← Páginas</button>
+    <div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><a class="btn ghost small" target="_blank" rel="noopener" href="${preview}">Ver la página</a></div>
+    <div class="langs"><button type="button" data-v="texts" aria-pressed="${tab === "texts"}">Textos</button><button type="button" data-v="images" aria-pressed="${tab === "images"}">Fotos</button></div>
+    ${tab === "texts" ? `<input class="inp search" type="search" placeholder="Buscar un texto…" value="${esc(q)}">
+      <p class="hint" style="margin:-8px 0 16px">&lt;em&gt;…&lt;/em&gt; pone la cursiva y &lt;br&gt; un salto de línea.</p>
+      ${texts.map(([t, i]) => `<div class="card" data-i="${i}"><label class="field" style="margin:0"><span>Castellano</span><textarea class="inp" data-lang="es" rows="2">${esc(t.es)}</textarea></label>
+        <div class="others" hidden><label class="field" style="margin:12px 0 0"><span>English</span><textarea class="inp" data-lang="en" rows="2">${esc(t.en)}</textarea></label>
+        <label class="field" style="margin:12px 0 0"><span>Català</span><textarea class="inp" data-lang="ca" rows="2">${esc(t.ca)}</textarea></label></div>
+        <button class="more" type="button">Inglés y catalán</button></div>`).join("") || '<p class="empty">Ningún texto coincide.</p>'}`
+    : `<div class="imgs">${d.images.map((im, i) => `<div class="card" data-i="${i}"><img src="${esc(siteImg(im.src))}" alt="" loading="lazy"><button class="btn ghost small" type="button" data-up>Cambiar foto</button><label class="field" style="margin:12px 0 0"><span>Descripción (en inglés)</span><input class="inp" data-alt value="${esc(im.alt)}"></label></div>`).join("")}</div>`}`;
+    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); pagesList(); } };
+    view().querySelectorAll(".langs button").forEach((b) => b.onclick = () => { tab = b.dataset.v; render(); });
+    const s = view().querySelector(".search");
+    if (s) s.addEventListener("input", () => { q = s.value.toLowerCase(); const pos = s.selectionStart; render(); const n = view().querySelector(".search"); n.focus(); n.selectionStart = n.selectionEnd = pos; });
+    view().querySelectorAll(".card[data-i]").forEach((c) => {
+      const i = +c.dataset.i;
+      c.querySelectorAll("textarea[data-lang]").forEach((ta) => { const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; }; fit(); ta.addEventListener("input", () => { d.texts[i][ta.dataset.lang] = ta.value; fit(); mark(); }); });
+      const more = c.querySelector(".more"); if (more) more.onclick = () => { const o = c.querySelector(".others"); o.hidden = !o.hidden; more.textContent = o.hidden ? "Inglés y catalán" : "Ocultar"; o.querySelectorAll("textarea").forEach((t) => t.dispatchEvent(new Event("input"))); };
+      const alt = c.querySelector("[data-alt]"); if (alt) alt.addEventListener("input", () => { d.images[i].alt = alt.value; mark(); });
+      const up = c.querySelector("[data-up]"); if (up) up.onclick = async () => { const f = await pickPhoto(); if (!f) return;
+        try { const r = await uploadPhoto(f, name); d.images[i].src = r.path; c.querySelector("img").src = r.preview; mark(); } catch (e) { toast(errMsg(e), 6000); } };
+    });
+  };
+  render();
+}
+
+/* ---------- Brand ---------- */
+const COLOR_NAMES = {wine:"Vino",deep:"Granate",rose:"Rosa viejo",blush:"Rosa empolvado",cream:"Crema",hero:"Fondo portada",butter:"Mantequilla",ink:"Tinta",taupe:"Topo"};
+async function brandEdit(){
+  loading();
+  let r; try { r = await api({action: "read", path: "content/theme.json"}); } catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
+  const t = JSON.parse(r.text); let sha = r.sha;
+  const mark = () => setDirty(async () => { const w = await api({action: "write", path: "content/theme.json", sha, content: JSON.stringify(t), message: "Admin: edita la marca"}); sha = w.sha; });
+  view().innerHTML = `<div class="head"><div><span class="lbl">Marca</span><h2>Colores <em>y letras.</em></h2></div></div>
+  <p class="hint" style="margin:-8px 0 20px">Cambian en toda la web. Cuidado con el contraste: el texto tiene que seguir leyéndose bien.</p>
+  <div class="colors">${Object.entries(t.colors).map(([k, v]) => `<div class="card"><input type="color" data-c="${k}" value="${esc(v)}"><div><b style="font:400 18px var(--serif);color:var(--deep)">${COLOR_NAMES[k] || k}</b><br><input class="inp" style="padding:6px 10px;margin-top:4px;width:110px" data-h="${k}" value="${esc(v)}"></div></div>`).join("")}</div>
+  <div class="grid2" style="margin-top:24px">${Object.entries(t.fonts).map(([k, v]) => `<label class="field"><span>${k === "serif" ? "Títulos" : "Texto"}</span><input class="inp" data-f="${k}" value="${esc(v)}"></label>`).join("")}</div>`;
+  view().querySelectorAll("[data-c]").forEach((el) => el.addEventListener("input", () => { t.colors[el.dataset.c] = el.value.toUpperCase(); view().querySelector(`[data-h="${el.dataset.c}"]`).value = el.value.toUpperCase(); mark(); }));
+  view().querySelectorAll("[data-h]").forEach((el) => el.addEventListener("change", () => { if (!/^#[0-9a-f]{6}$/i.test(el.value)) { toast("Usa un color como #681E30"); return; } t.colors[el.dataset.h] = el.value.toUpperCase(); view().querySelector(`[data-c="${el.dataset.h}"]`).value = el.value; mark(); }));
+  view().querySelectorAll("[data-f]").forEach((el) => el.addEventListener("input", () => { t.fonts[el.dataset.f] = el.value; mark(); }));
+}
+</script>
 </body>
 </html>

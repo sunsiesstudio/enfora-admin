@@ -1,0 +1,30 @@
+# Deploys the admin backend (functions/) to Firebase whenever it changes.
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   FIREBASE_SERVICE_ACCOUNT  the JSON key of the Firebase project's service account
+#   SITE_GITHUB_TOKEN         a fine-grained token with Contents: read and write on sunsiesstudio/enfora-studio
+name: Deploy admin backend
+on:
+  push:
+    branches: [main]
+    paths: ["functions/**", "firebase.json", ".github/workflows/deploy-functions.yml"]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm install --prefix functions --omit=dev
+      - run: npm install -g firebase-tools@13
+      - name: Credentials
+        run: echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > "$RUNNER_TEMP/sa.json"
+      - name: Store the GitHub token as a Firebase secret
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          TOKEN: ${{ secrets.SITE_GITHUB_TOKEN }}
+        run: printf '%s' "$TOKEN" | firebase functions:secrets:set GITHUB_TOKEN --data-file=- --project enfora-admin-ce4f3 --non-interactive --force
+      - name: Deploy
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: firebase deploy --only functions --project enfora-admin-ce4f3 --non-interactive --force
