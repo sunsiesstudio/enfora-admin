@@ -372,6 +372,7 @@ async function loadFrame(frame, url, css, onLoad){
   frame.srcdoc = html;
 }
 async function journalList(){
+  document.body.classList.remove("pfull", "p1row");
   loading();
   try { JFILES = (await api({action: "list", path: "blog/posts"}, 45000)).files.filter((f) => f.json); }
   catch (e) { failView(e, journalList); return; }
@@ -379,6 +380,14 @@ async function journalList(){
   journalView();
 }
 function journalView(){
+  document.body.classList.remove("pfull", "p1row");
+  const today = new Date().toISOString().slice(0, 10);
+  view().innerHTML = `<div class="head"><div><span class="lbl">Journal</span><h2>Artículos <em>y casos.</em></h2></div><button class="btn" id="newPost" type="button">Nuevo artículo</button></div>
+  <div class="list">${JFILES.map((f, i) => `<button class="item" type="button" data-i="${i}"><img src="${esc(imgUrl(f.json.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.json.es && f.json.es.title || f.json.slug)}</b><small>${esc(f.json.date)} · ${esc(CATS[f.json.cat] || f.json.cat || "")}</small></span>${f.json.draft ? '<span class="tag">Borrador</span>' : ((f.json.date || "") > today ? '<span class="tag">Programado</span>' : "")}</button>`).join("")}</div>`;
+  view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => postEdit(JFILES[+b.dataset.i])));
+  $("#newPost").addEventListener("click", () => postEdit(null));
+}
+function journalOnWeb(){
   const L = curLang(), today = new Date().toISOString().slice(0, 10);
   const drafts = JFILES.filter((f) => f.json.draft || (f.json.date || "") > today);
   view().innerHTML = frameShell(L, `<button class="btn small" id="jNew" type="button">+ Nuevo artículo</button>${drafts.length ? `<button class="btn ghost small" id="jDr" type="button">Borradores y programados (${drafts.length})</button>` : ""}`);
@@ -518,7 +527,7 @@ function postEdit(file){
       <div class="rte big" id="rtBody" contenteditable="true"></div>
       <p class="hint">Escribe como en un documento. Para negrita, cursiva o enlace: selecciona las palabras y toca el botón.</p></div>
     ${!isNew ? '<button class="btn ghost small danger" id="del" type="button">Borrar artículo</button>' : ""}`;
-    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); JFILES ? journalView() : journalList(); } };
+    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); journalList(); } };
     view().querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
     view().querySelectorAll("[data-l2]").forEach((el) => el.addEventListener("input", () => { p[lang][el.dataset.l2] = el.value; mark(); }));
     view().querySelectorAll(".langs button").forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
