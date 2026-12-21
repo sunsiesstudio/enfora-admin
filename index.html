@@ -671,7 +671,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-h]
 document.addEventListener("keydown", (e) => { if (!state.hist || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return; e.preventDefault(); e.shiftKey ? state.hist.redo() : state.hist.undo(); });
 const FMT_MAIN = ["undo", "redo", "bold", "italic", "h2", "ul"];
 // one toolbar everywhere: the everyday buttons, and an arrow that opens the rest (link, photo, clear formatting)
-const fmtBar = (cmds, tail = "") => { const main = cmds.filter((c) => FMT_MAIN.includes(c)), extra = cmds.filter((c) => !FMT_MAIN.includes(c)).concat(["smaller", "bigger", "normal"]);
+const fmtBar = (cmds, tail = "") => { const main = cmds.filter((c) => FMT_MAIN.includes(c)), extra = cmds.filter((c) => !FMT_MAIN.includes(c));
   return `<div class="fmtw"><div class="fmt" role="toolbar" aria-label="Formato">${main.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}</button>`).join("")}<button type="button" class="fmore" aria-expanded="false" aria-label="Más opciones" title="Más opciones">${ICON.more}</button>${tail ? `<span class="fsp"></span>${tail}` : ""}</div>
   <div class="fmt2" hidden>${extra.map((c) => `<button type="button" data-f="${c}">${ICON[c]}<span>${FMT_NAMES[c]}</span></button>`).join("")}</div></div>`; };
 document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fmore")) e.preventDefault(); });
