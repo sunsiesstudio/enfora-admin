@@ -245,6 +245,19 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ptitle::placeholder,.pdek::placeholder{color:var(--taupe);opacity:.55}
 .pdet{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}.pdet summary{cursor:pointer;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--rose);padding:6px 0 14px}
 .trbtn{display:inline-flex;align-items:center;gap:8px;margin:4px 0 0}
+.lbdot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;vertical-align:-1px;margin-right:4px}
+.lbrow{align-items:center}.lbrow .lbdot{width:22px;height:22px;margin:0 6px 0 4px}
+.lbpub{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 18px}
+.lbchk{display:flex!important;gap:10px;align-items:flex-start}.lbchk input{margin-top:3px;flex:none}.lbchk span{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}.lbchk small{display:block;color:var(--taupe);font-size:11px;margin-top:3px}
+.lbblocks{display:grid;gap:12px;margin:18px 0}
+.lbb{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.lbb header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}.lbb header b{font:400 20px/1.2 var(--serif);color:var(--deep);font-weight:400}
+.lbb header button{width:34px;height:34px;border:1px solid var(--line);background:var(--cream);border-radius:8px;color:var(--wine);cursor:pointer;margin-left:4px}
+.lbitems{display:grid;gap:8px;margin-bottom:8px}.lbit{position:relative;border:1px dashed var(--line);border-radius:12px;padding:10px 40px 2px 10px}
+.lbx{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;background:none;color:var(--wine);font-size:20px;cursor:pointer}
+.lbimg{display:flex;gap:12px;align-items:center}.lbimg img{width:96px;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:var(--line)}
+.lbadd{display:flex;gap:8px;align-items:center;margin:0 0 16px}.lbadd select{flex:1}
+.rte.lbmd{min-height:120px}
 .ibar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
 .ib-in{max-width:720px;margin:0 auto}.ibar .fmtw{margin:0}.ib-row{display:flex;gap:8px;justify-content:space-between}.ib-row .btn{min-height:40px;padding:0 16px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
@@ -399,7 +412,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-save]"))
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
+const TABS = () => [["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Book"], ["lbi", "Índice", "Living Book"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
 function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
   const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
@@ -407,7 +420,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]"))
 function show(tab){
   if (tab === "pages") tab = "p:index";
   state.tab = tab; document.body.classList.remove("pfull", "p1row"); paintTabs();
-  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView})[tab]();
+  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex})[tab]();
 }
 const view = () => $("#view");
 const loading = () => { view().innerHTML = '<p class="empty"><span class="spin"></span>&nbsp; Cargando…</p>'; };
@@ -1131,6 +1144,147 @@ async function statsView(days){
     <section class="sbox"><h4>Dispositivo</h4>${list(r.devices, (x) => DEV[x] || x)}</section></div>
     <p class="hint">Datos de Google Analytics. Solo cuentan las visitas que aceptan las cookies. Para ver cómo navegan (grabaciones y mapas de calor) abre <a href="https://clarity.microsoft.com/" target="_blank" rel="noopener">Clarity</a>.</p>`;
   view().querySelectorAll("#per button").forEach((b) => b.onclick = () => statsView(+b.dataset.d));
+}
+
+
+/* ---------- Living Book (enforastudio.com/livingbook): chapters are edited as drafts and published as new revisions ---------- */
+const LB_KIND = {fact: "Hecho", "fact-pending": "Hecho · fuente pendiente", interpretation: "Interpretación", hypothesis: "Hipótesis", prediction: "Predicción"};
+const LB_COLORS = [["#D23A22", "Rojo"], ["#F2C230", "Mostaza"], ["#2C57C9", "Azul"], ["#5E6B1E", "Oliva"], ["#93A6DE", "Lavanda"], ["#F3C6C9", "Rosa"], ["#C9DCCB", "Verde menta"], ["#B72B1D", "Granate"]];
+// field types: str, txt, md (rich text), bool, date, sel:<keys>, img, list (comma list), rows (table rows), items (sub-list)
+const LB_TYPES = {
+  text: {label: "Texto", fields: [["text", "md", "Texto"], ["dropcap", "bool", "Letra capital"], ["margin_label", "str", "Nota al margen · etiqueta (Note, See also…)"], ["margin_text", "txt", "Nota al margen · texto"]]},
+  heading: {label: "Intertítulo", fields: [["numeral", "str", "Número (I, II, III…)"], ["title", "str", "Título"]]},
+  figure: {label: "Foto grande", fields: [["src", "img", "Foto"], ["alt", "str", "Descripción (para lectores de pantalla)"]]},
+  quote: {label: "Cita destacada", fields: [["text", "txt", "Cita"], ["cite", "str", "Autor o fuente"], ["kind", "sel:fact,interpretation,hypothesis,prediction", "Tipo"]]},
+  previously: {label: "Previously, we believed…", fields: [["since", "date", "Desde"], ["before", "txt", "Lo que pensábamos"], ["now", "txt", "Lo que pensamos ahora"], ["why", "txt", "Por qué cambió"]]},
+  compare: {label: "Tabla comparativa", fields: [["columns", "list", "Columnas (separadas por comas)"], ["rows", "rows", "Filas (una por línea, celdas separadas por |)"], ["caption", "str", "Pie de tabla"], ["kind", "sel:fact,interpretation,hypothesis,prediction", "Tipo"]]},
+  signals: {label: "Signals from the world", fields: [["items", "items", "Señales", [["text", "txt", "Señal"], ["source", "str", "Fuente (id del registro)"]]]]},
+  know: {label: "What we know", fields: [["items", "items", "Afirmaciones", [["text", "txt", "Texto"], ["kind", "sel:fact,fact-pending,interpretation", "Tipo"], ["note", "str", "Nota"]]]]},
+  observing: {label: "What we are observing", fields: [["items", "items", "Observaciones", [["text", "txt", "Texto"], ["kind", "sel:hypothesis,prediction,interpretation", "Tipo"]]]]},
+  questions: {label: "Open questions", fields: [["items", "items", "Preguntas", [["text", "str", "Pregunta"]]]]},
+  sources: {label: "Sources & references", fields: [["ids", "list", "Fuentes (ids del registro, separados por comas)"]]},
+};
+function htmlToMd(el){
+  const walk = (n) => [...n.childNodes].map((c) => { if (c.nodeType === 3) return c.textContent.replace(/\s+/g, " ");
+    if (c.nodeType !== 1) return ""; const t = c.tagName, inner = walk(c);
+    if (t === "B" || t === "STRONG") return inner.trim() ? "**" + inner + "**" : inner;
+    if (t === "I" || t === "EM") return inner.trim() ? "*" + inner + "*" : inner;
+    if (t === "A") return "[" + inner + "](" + (c.getAttribute("href") || "") + ")";
+    if (t === "BR") return "\n";
+    if (t === "LI") return "- " + inner.trim() + "\n";
+    if (t === "UL" || t === "OL") return "\n\n" + inner + "\n\n";
+    if (t === "P" || t === "DIV" || /^H\d$/.test(t)) return "\n\n" + inner.trim() + "\n\n";
+    return inner; }).join("");
+  return walk(el).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+const lbField = (prefix, [k, t, label, sub], v) => {
+  const id = prefix + k;
+  if (t === "bool") return `<label class="field lbchk"><input type="checkbox" data-lb="${id}" ${v ? "checked" : ""}> <span>${esc(label)}</span></label>`;
+  if (t === "md") return `<div class="field"><span>${esc(label)}</span>${fmtBar(["undo", "redo", "link"])}<div class="rte lbmd" contenteditable="true" data-lb="${id}" data-md="1"></div></div>`;
+  if (t === "txt") return `<label class="field"><span>${esc(label)}</span><textarea class="inp" rows="3" data-lb="${id}">${esc(v || "")}</textarea></label>`;
+  if (t === "date") return `<label class="field"><span>${esc(label)}</span><input class="inp" type="date" data-lb="${id}" value="${esc(v || "")}"></label>`;
+  if (t.startsWith("sel:")) return `<label class="field"><span>${esc(label)}</span><select class="inp" data-lb="${id}"><option value="">—</option>${t.slice(4).split(",").map((o) => `<option value="${o}" ${v === o ? "selected" : ""}>${LB_KIND[o] || o}</option>`).join("")}</select></label>`;
+  if (t === "list") return `<label class="field"><span>${esc(label)}</span><input class="inp" data-lb="${id}" data-list="1" value="${esc((v || []).join(", "))}"></label>`;
+  if (t === "rows") return `<label class="field"><span>${esc(label)}</span><textarea class="inp" rows="4" data-lb="${id}" data-rows="1">${esc((v || []).map((r) => (r.cells || []).join(" | ")).join("\n"))}</textarea></label>`;
+  if (t === "img") return `<div class="field"><span>${esc(label)}</span><div class="lbimg"><img src="${esc(v ? siteImg(String(v).replace(/^\//, "")) : "")}" alt="" onerror="this.style.visibility='hidden'"><button class="btn ghost small" type="button" data-lbup="${id}">${v ? "Cambiar foto" : "Subir foto"}</button></div></div>`;
+  if (t === "items") return `<div class="field"><span>${esc(label)}</span><div class="lbitems" data-items="${id}">${(v || []).map((it, j) => `<div class="lbit">${sub.map((f) => lbField(id + "." + j + ".", f, it[f[0]])).join("")}<button class="lbx" type="button" data-delit="${id}.${j}" aria-label="Quitar">×</button></div>`).join("")}</div><button class="btn ghost small" type="button" data-addit="${id}">+ Añadir</button></div>`;
+  return `<label class="field"><span>${esc(label)}</span><input class="inp" data-lb="${id}" value="${esc(v || "")}"></label>`;
+};
+const getPath = (o, path) => path.split(".").reduce((a, k) => a == null ? a : a[k], o);
+const setPath = (o, path, v) => { const ks = path.split("."); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; };
+
+async function lbList(){
+  document.body.classList.remove("pfull", "p1row");
+  loading();
+  let book; try { const r = await api({action: "read", path: "content/livingbook/book.json"}); book = JSON.parse(r.text); } catch (e) { failView(e, lbList); return; }
+  view().innerHTML = `<div class="list">${book.chapters.map((c) => `<button class="item lbrow" type="button" data-s="${esc(c.slug)}"><i class="lbdot" style="background:${esc(c.color)}"></i><span><b>${esc(c.n)} · ${esc(c.title)}</b><small>${c.closed && c.closed.date ? "Cerrado" : esc(c.dek || "")}</small></span></button>`).join("")}</div>`;
+  view().querySelectorAll(".lbrow").forEach((b) => b.onclick = () => lbChapter(book.chapters.find((c) => c.slug === b.dataset.s)));
+}
+async function lbChapter(ch){
+  loading();
+  const path = "content/livingbook/drafts/" + ch.slug + ".json";
+  let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, () => lbChapter(ch)); return; }
+  const d = JSON.parse(r.text); let sha = r.sha; d.blocks = d.blocks || [];
+  const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Book · " + ch.slug + (d.publish ? " (publicar)" : "")}); sha = w.sha;
+    if (d.publish) { toast("Publicando la revisión nueva… sale en la web en unos minutos.", 5000); d.publish = false; render(); } };
+  let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
+  const render = () => {
+    view().innerHTML = `<button class="back" type="button">← Capítulos</button>
+    <div class="head"><div><span class="lbl">Capítulo ${esc(ch.n)}</span><h2>${esc(ch.title)}</h2></div></div>
+    <div class="lbpub"><label class="lbchk"><input type="checkbox" data-lb="publish" ${d.publish ? "checked" : ""}> <span><b>Publicar esta revisión al guardar</b><small>Márcalo solo cuando el capítulo esté listo. Sale como revisión nueva con fecha de hoy; las anteriores se guardan.</small></span></label>
+      <label class="field"><span>Resumen de la revisión (sale en la web)</span><input class="inp" data-lb="summary" value="${esc(d.summary || "")}" placeholder="Added two open questions after interviews with hoteliers."></label>
+      <label class="field"><span>Por qué (nota de los cambios)</span><input class="inp" data-lb="why" value="${esc(d.why || "")}"></label>
+      <label class="field lbchk"><input type="checkbox" data-lb="finished" ${d.finished ? "checked" : ""}> <span>Capítulo terminado (quita «being written»)</span></label></div>
+    <p class="hint">El Living Book está en inglés.</p>
+    ${lbField("", ["eyebrow", "str", "Frase de apertura"], d.eyebrow)}
+    ${lbField("", ["dek", "txt", "Entradilla"], d.dek)}
+    <div class="lbblocks">${d.blocks.map((b, i) => { const T = LB_TYPES[b.type] || {label: b.type, fields: []};
+      return `<section class="lbb" data-i="${i}"><header><b>${esc(T.label)}</b><span><button type="button" data-mv="-1" aria-label="Subir">↑</button><button type="button" data-mv="1" aria-label="Bajar">↓</button><button type="button" data-del aria-label="Quitar bloque">×</button></span></header>${T.fields.map((f) => lbField("blocks." + i + ".", f, b[f[0]])).join("")}</section>`; }).join("")}</div>
+    <div class="lbadd"><select class="inp" id="lbType">${Object.entries(LB_TYPES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join("")}</select><button class="btn small" type="button" id="lbAdd">+ Añadir bloque</button></div>
+    <a class="btn ghost small" target="_blank" rel="noopener" href="${SITE}livingbook/${esc(ch.slug)}/">Ver el capítulo publicado</a>`;
+    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); lbList(); } };
+    view().querySelectorAll("[data-lb]").forEach((el) => {
+      const path = el.dataset.lb;
+      if (el.dataset.md) { const v = getPath(d, path) || ""; el.innerHTML = mdToHtml(v); el.addEventListener("input", () => { setPath(d, path, htmlToMd(el)); mark(); });
+        el.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain")); });
+        wireFmt(el.parentNode.querySelector(".fmt"), () => el, (c, r) => (c === "undo" || c === "redo") ? hist[c]() : applyFmt(c, r)); return; }
+      el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+        let v = el.type === "checkbox" ? el.checked : el.value;
+        if (el.dataset.list) v = el.value.split(",").map((x) => x.trim()).filter(Boolean);
+        if (el.dataset.rows) v = el.value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => ({cells: l.split("|").map((x) => x.trim())}));
+        setPath(d, path, v); mark(); });
+    });
+    view().querySelectorAll("[data-lbup]").forEach((b) => b.onclick = async () => { const f = await pickPhoto(); if (!f) return;
+      try { const u = await uploadPhoto(f, ch.slug); const path = b.dataset.lbup; setPath(d, path, "/" + u.path); b.parentNode.querySelector("img").src = u.preview; b.parentNode.querySelector("img").style.visibility = ""; b.textContent = "Cambiar foto"; mark(); } catch (e) { toast(errMsg(e), 6000); } });
+    view().querySelectorAll("[data-addit]").forEach((b) => b.onclick = () => { const p2 = b.dataset.addit; const arr = getPath(d, p2) || []; arr.push({text: ""}); setPath(d, p2, arr); mark(); const y = scrollY; render(); scrollTo(0, y); });
+    view().querySelectorAll("[data-delit]").forEach((b) => b.onclick = () => { const parts = b.dataset.delit.split("."); const j = +parts.pop(); const arr = getPath(d, parts.join(".")); arr.splice(j, 1); mark(); const y = scrollY; render(); scrollTo(0, y); });
+    view().querySelectorAll(".lbb").forEach((sec) => { const i = +sec.dataset.i;
+      sec.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => { const j = i + +b.dataset.mv; if (j < 0 || j >= d.blocks.length) return; [d.blocks[i], d.blocks[j]] = [d.blocks[j], d.blocks[i]]; mark(); render(); view().querySelector(`.lbb[data-i="${j}"]`).scrollIntoView({block: "center"}); });
+      sec.querySelector("[data-del]").onclick = () => { if (!confirm("¿Quitar este bloque?")) return; d.blocks.splice(i, 1); mark(); const y = scrollY; render(); scrollTo(0, y); }; });
+    $("#lbAdd").onclick = () => { const t = $("#lbType").value; const b = {id: t + "-" + Date.now().toString(36), type: t}; if (["signals", "know", "observing", "questions"].includes(t)) b.items = []; d.blocks.push(b); mark(); render(); view().querySelector(`.lbb[data-i="${d.blocks.length - 1}"]`).scrollIntoView({block: "center"}); };
+  };
+  render();
+  hist = makeHist(() => JSON.stringify(d), (v) => { const o = JSON.parse(v); Object.keys(d).forEach((k) => delete d[k]); Object.assign(d, o); const y = scrollY; render(); scrollTo(0, y); setDirty(save); });
+}
+async function lbIndex(){
+  document.body.classList.remove("pfull", "p1row");
+  loading();
+  const path = "content/livingbook/book.json";
+  let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, lbIndex); return; }
+  const d = JSON.parse(r.text); let sha = r.sha;
+  const known = new Set(d.chapters.map((c) => c.slug));
+  const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Book · índice"}); sha = w.sha; d.chapters.forEach((c) => known.add(c.slug)); };
+  let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
+  const render = () => {
+    view().innerHTML = `<p class="hint">Títulos, entradillas, fotos y colores de los capítulos. En inglés.</p>
+    ${lbField("", ["subtitle", "str", "Subtítulo"], d.subtitle)}
+    ${lbField("", ["tagline", "str", "Lema"], d.tagline)}
+    ${lbField("", ["demo", "bool", "Edición de prototipo (franja arriba)"], d.demo)}
+    ${lbField("", ["demo_note", "str", "Texto de la franja de prototipo"], d.demo_note)}
+    ${lbField("", ["cover.src", "img", "Foto de portada"], d.cover && d.cover.src)}
+    ${lbField("", ["cover.alt", "str", "Descripción de la portada"], d.cover && d.cover.alt)}
+    <div class="lbblocks">${d.chapters.map((c, i) => `<section class="lbb"><header><b><i class="lbdot" style="background:${esc(c.color)}"></i> ${esc(c.n)} · ${esc(c.title)}</b></header>
+      ${lbField("chapters." + i + ".", ["title", "str", "Título (si lo cambias, el anterior se guarda solo)"], c.title)}
+      ${lbField("chapters." + i + ".", ["dek", "txt", "Entradilla del índice"], c.dek)}
+      <label class="field"><span>Color</span><select class="inp" data-lb="chapters.${i}.color">${LB_COLORS.map(([v, t]) => `<option value="${v}" ${c.color === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label class="field"><span>Texto sobre el color</span><select class="inp" data-lb="chapters.${i}.tone"><option value="dark" ${c.tone === "dark" ? "selected" : ""}>Claro (para colores oscuros)</option><option value="light" ${c.tone === "light" ? "selected" : ""}>Oscuro (para colores claros)</option></select></label>
+      ${lbField("chapters." + i + ".", ["image.src", "img", "Foto"], c.image && c.image.src)}
+      ${lbField("chapters." + i + ".", ["image.alt", "str", "Descripción de la foto"], c.image && c.image.alt)}
+      ${known.has(c.slug) ? `<p class="hint">Dirección: /livingbook/${esc(c.slug)}/ (no se cambia nunca)</p>` : lbField("chapters." + i + ".", ["slug", "str", "Dirección (solo minúsculas y guiones, no se podrá cambiar)"], c.slug)}
+      ${lbField("chapters." + i + ".", ["closed.date", "date", "Cerrado el (déjalo vacío si sigue abierto)"], c.closed && c.closed.date)}
+      </section>`).join("")}</div>
+    <button class="btn small" type="button" id="lbNew">+ Capítulo nuevo (al final)</button>`;
+    view().querySelectorAll("[data-lb]").forEach((el) => { const p2 = el.dataset.lb;
+      el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+        const ks = p2.split("."); let o = d; for (let k = 0; k < ks.length - 1; k++) { if (o[ks[k]] == null) o[ks[k]] = {}; o = o[ks[k]]; }
+        let v = el.type === "checkbox" ? el.checked : el.value; if (ks[ks.length - 1] === "slug") v = v.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+        if (ks[ks.length - 1] === "date" && !v) { delete o.date; } else o[ks[ks.length - 1]] = v; mark(); }); });
+    view().querySelectorAll("[data-lbup]").forEach((b) => b.onclick = async () => { const f = await pickPhoto(); if (!f) return;
+      try { const u = await uploadPhoto(f, "livingbook"); const ks = b.dataset.lbup.split("."); let o = d; for (let k = 0; k < ks.length - 1; k++) { if (o[ks[k]] == null) o[ks[k]] = {}; o = o[ks[k]]; } o[ks[ks.length - 1]] = "/" + u.path; delete o.src_small; b.parentNode.querySelector("img").src = u.preview; b.parentNode.querySelector("img").style.visibility = ""; b.textContent = "Cambiar foto"; mark(); } catch (e) { toast(errMsg(e), 6000); } });
+    $("#lbNew").onclick = () => { const n = String(d.chapters.length + 1).padStart(2, "0"); d.chapters.push({n, slug: "", title: "New chapter", dek: "", color: LB_COLORS[d.chapters.length % LB_COLORS.length][0], tone: "dark", image: {}}); mark(); render(); window.scrollTo(0, document.body.scrollHeight); };
+  };
+  render();
+  hist = makeHist(() => JSON.stringify(d), (v) => { const o = JSON.parse(v); Object.keys(d).forEach((k) => delete d[k]); Object.assign(d, o); const y = scrollY; render(); scrollTo(0, y); setDirty(save); });
 }
 
 /* ---------- Brand ---------- */

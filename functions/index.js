@@ -21,9 +21,11 @@ const EDITABLE = [
   /^content\/pages\/[a-z0-9-]+\.json$/,
   /^content\/theme\.json$/,
   /^blog\/posts\/[a-z0-9-]+\.json$/,
+  /^content\/livingbook\/book\.json$/,
+  /^content\/livingbook\/drafts\/[a-z0-9-]+\.json$/,
 ];
 const UPLOAD = /^img\/uploads\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/;
-const LISTABLE = ["content/pages", "blog/posts"];
+const LISTABLE = ["content/pages", "blog/posts", "content/livingbook/drafts"];
 
 async function gh(path, opts = {}) {
   const r = await fetch("https://api.github.com/repos/" + REPO + path, {
