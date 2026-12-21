@@ -297,7 +297,7 @@ $("#saveBtn").addEventListener("click", async () => {
 });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [["p:index", "Home"], ["menu", "Menú"], ...PAGE_ORDER.filter((k) => k !== "index").map((k) => ["p:" + k, PAGE_SHORT[k] || k]), ["journal", "Journal"], ["brand", "Brand"]];
+const TABS = () => [["p:index", "Home"], ["menu", "Menú"], ["journal", "Journal"], ["brand", "Brand"]];
 function paintTabs(){ document.querySelectorAll("nav.tabs,.ptabs").forEach((n) => { n.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-pressed="${t === state.tab}">${l}</button>`).join("");
   const on = n.querySelector('[aria-pressed="true"]'); if (on) n.scrollLeft = Math.max(0, on.getBoundingClientRect().left - n.getBoundingClientRect().left + n.scrollLeft - 16); }); }
 function show(tab){
