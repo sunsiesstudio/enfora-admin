@@ -273,7 +273,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ph{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;margin:0 0 14px}
 .ph img{width:96px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--line)}
 @media(min-width:900px){.pe.both{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.pe.both .pv{position:sticky;top:120px}.pe.both .pv iframe{height:calc(100vh - 200px)}}
-.fmtw .fmt button{flex:0 0 38px;min-height:0;padding:0;flex-direction:row;border-left:0}.fmtw .fmt button small{display:none}.fmtw .fmt .ibsave{flex:none}.ibar{top:0;bottom:auto!important;border-top:0;border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.12);padding:8px var(--pad)!important}body.pfull.p1row .ibar{top:53px}body.pfull:not(.p1row) .ibar{top:99px}.fmtw .fmt .ibsave:not(.dirty){display:none!important}.fmtw .fmt{gap:0;padding:3px}.fmtw .fmt button{flex:0 0 34px!important;width:34px;height:36px}.fmtw .fmt .ibsave{flex:none!important;width:auto;height:32px;padding:0 12px;font-size:10px;margin-left:auto}@media(max-width:360px){.fmtw .fmt button{flex-basis:30px!important;width:30px}}</style>
+.fmtw .fmt button{flex:0 0 38px;min-height:0;padding:0;flex-direction:row;border-left:0}.fmtw .fmt button small{display:none}.fmtw .fmt .ibsave{flex:none}.ibar{top:0;bottom:auto!important;border-top:0;border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.12);padding:8px var(--pad)!important}body.pfull.p1row .ibar{top:53px}body.pfull:not(.p1row) .ibar{top:99px}.fmtw .fmt .ibsave:not(.dirty){display:none!important}.fmtw .fmt{gap:0;padding:3px}.fmtw .fmt button{flex:0 0 32px!important;width:32px;height:36px}.fmtw .fmt .ibsave{flex:none!important;width:auto;height:32px;padding:0 12px;font-size:10px;margin-left:auto}@media(max-width:360px){.fmtw .fmt button{flex-basis:30px!important;width:30px}}</style>
 </head>
 <body>
 
@@ -707,7 +707,7 @@ document.addEventListener("keydown", noFormatKeys, true);
 document.addEventListener("keydown", (e) => { if (!state.hist || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return; e.preventDefault(); e.shiftKey ? state.hist.redo() : state.hist.undo(); });
 const FMT_MAIN = ["undo", "redo", "bold", "italic", "h2", "ul"];
 // one toolbar everywhere: the everyday buttons, and an arrow that opens the rest (link, photo, clear formatting)
-const fmtBar = (cmds, tail = "") => { const main = ["undo", "redo", "italic", "bold", "underline"].concat(cmds.includes("img") ? ["img"] : [], ["link"]), extra = [];
+const fmtBar = (cmds, tail = "") => { const main = ["undo", "redo", "italic", "bold", "underline"].concat(cmds.includes("ul") ? ["ul"] : [], cmds.includes("img") ? ["img"] : [], ["link"]), extra = [];
   return `<div class="fmtw"><div class="fmt" role="toolbar" aria-label="Formato">${main.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}</button>`).join("")}${extra.length ? `<button type="button" class="fmore" aria-expanded="false" aria-label="Más opciones" title="Más opciones">${ICON.more}</button>` : ""}${tail ? `<span class="fsp"></span>${tail}` : ""}</div>
   <div class="fmt2" hidden>${extra.map((c) => `<button type="button" data-f="${c}">${ICON[c]}<span>${FMT_NAMES[c]}</span></button>`).join("")}</div></div>`; };
 document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fmore")) e.preventDefault(); });
