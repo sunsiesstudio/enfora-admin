@@ -175,8 +175,8 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .dr-in{width:min(320px,84vw);height:100%;background:var(--cream);display:flex;flex-direction:column;padding:18px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:12px 0 40px rgba(0,0,0,.18)}
 .dr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.dr-top img{height:30px}
 .dr-x{border:0;background:none;font-size:30px;line-height:1;color:var(--wine);cursor:pointer;width:40px;height:40px}
-.dr-nav{display:flex;flex-direction:column;gap:4px}
-.dr-nav button{text-align:left;background:none;border:0;padding:12px 14px;border-radius:12px;font:400 30px/1.1 var(--serif);color:var(--deep);cursor:pointer}
+.dr-nav{display:flex;flex-direction:column;gap:2px}.dr-g{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);margin:18px 14px 6px}.dr-g:first-child{margin-top:0}
+.dr-nav button{text-align:left;background:none;border:0;padding:10px 14px;border-radius:12px;font:400 28px/1.1 var(--serif);color:var(--deep);cursor:pointer}
 .dr-nav button[aria-current=true]{background:var(--paper);color:var(--wine)}
 .dr-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dr-foot small{flex-basis:100%;color:var(--taupe);font-size:11px;margin-top:6px}
 .fmtw{margin:0 0 10px}
@@ -358,9 +358,9 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-save]"))
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [["p:index", "Home"], ["journal", "Journal"], ["brand", "Brand"]];
+const TABS = () => [["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["brand", "Branding", "Marca"]];
 function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
-  const dn = $(".dr-nav"); if (dn) dn.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}</button>`).join(""); }
+  const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}</button>`).join(""); } }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
   if (e.target.closest("[data-close]") || e.target.id === "drawer" || e.target.closest("[data-tab]")) $("#drawer").hidden = true; });
 function show(tab){
