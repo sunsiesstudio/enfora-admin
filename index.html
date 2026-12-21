@@ -697,7 +697,28 @@ async function pagesList(open, opts){
 function siteImg(src){ src = (src || "").replace(/^\//, ""); return (src.startsWith("img/uploads/") ? RAW : SITE) + src; }
 function pageEdit(file, name, opts = {}){
   const d = structuredClone(file.json); let sha = file.sha;
-  const saveFn = async () => { const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha; };
+  let base = structuredClone(file.json);
+  const plain = (v) => String(v || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  // a short name changed here (a moment, a service…) is changed everywhere it appears with exactly the same words
+  const renames = () => { const out = []; d.texts.forEach((t, i) => { const b = base.texts[i]; if (!b || b.key !== t.key) return;
+    ["en", "es", "ca"].forEach((l) => { const o = plain(b[l]), n = plain(t[l]); if (o && n && o !== n && o.length <= 40 && !/[.!?]$/.test(o)) out.push({l, o, n, key: t.key}); }); }); return out; };
+  const swap = (val, o, n) => plain(val) === o ? String(val).replace(o, n) === String(val) ? n : String(val).replace(o, n) : val;
+  const saveFn = async () => {
+    const rn = renames();
+    rn.forEach(({l, o, n, key}) => d.texts.forEach((t) => { if (t.key !== key) t[l] = swap(t[l], o, n); }));
+    const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha;
+    if (rn.length) {
+      let more = 0;
+      for (const k of PAGE_ORDER) { const path = "content/pages/" + k + ".json"; if (path === file.path) continue;
+        try { const x = await api({action: "read", path}); const j = JSON.parse(x.text); let ch = false;
+          j.texts.forEach((t) => rn.forEach(({l, o, n}) => { const v = swap(t[l], o, n); if (v !== t[l]) { t[l] = v; ch = true; } }));
+          if (ch) { await api({action: "write", path, sha: x.sha, content: JSON.stringify(j), message: "Admin: mismo cambio en " + (PAGE_NAMES[k] || k)}); more++; } } catch (e) { /* the main change is saved; skip this page */ }
+      }
+      if (more) setTimeout(() => toast("También lo he cambiado en " + more + " página" + (more === 1 ? "" : "s") + " más donde salía igual.", 5000), 3300);
+      document.querySelectorAll("[data-k]").length; d.texts.forEach((t) => fdoc && fdoc.querySelectorAll(`[data-k="${t.key}"]`).forEach((el) => { if (el.innerHTML !== t[L] && !(editing && editing.el === el)) el.innerHTML = t[L]; }));
+    }
+    base = structuredClone(d);
+  };
   let hist = null; const mark = () => { setDirty(saveFn); if (hist) hist.push(); };
   let L = store.get("enfora-admin-plang") || "es";
   const urlFor = (l) => SITE + (l === "en" ? "" : l + "/") + d.file;
@@ -745,7 +766,7 @@ function pageEdit(file, name, opts = {}){
       r.addEventListener("input", () => { t[r.dataset.lang] = cleanInline(r.innerHTML); mark();
         // keep every copy of this field (list + sheet) and the preview in step
         document.querySelectorAll(`.tf[data-i="${i}"] .rte[data-lang="${r.dataset.lang}"]`).forEach((o) => { if (o !== r) o.innerHTML = t[r.dataset.lang]; });
-        if (r.dataset.lang === L) { const el = fEl(`[data-k="${t.key}"]`); if (el) el.innerHTML = t[L]; } });
+        if (r.dataset.lang === L) { fdoc && fdoc.querySelectorAll(`[data-k="${t.key}"]`).forEach((el) => el.innerHTML = t[L]); } });
     });
     let cur = tf.querySelector('.rte'); tf.querySelectorAll(".rte").forEach((r) => r.addEventListener("focus", () => cur = r));
     wireFmt(tf.querySelector(".fmt"), () => cur, (c, r) => applyFmt(c, r));
@@ -858,7 +879,7 @@ function pageEdit(file, name, opts = {}){
           else if (im || pic) { const x = im || pic; const i = d.images.findIndex((m) => m.id === x.dataset.ci); if (i >= 0) onTap("p", i, x); }
           else stopEdit();
         }, true);
-        fdoc.addEventListener("input", (e) => { if (!editing || !editing.el.contains(e.target)) return; const t = d.texts[editing.i]; t[L] = cleanInline(editing.el.innerHTML); mark();
+        fdoc.addEventListener("input", (e) => { if (!editing || !editing.el.contains(e.target)) return; const t = d.texts[editing.i]; t[L] = cleanInline(editing.el.innerHTML); mark(); fdoc.querySelectorAll(`[data-k="${t.key}"]`).forEach((x) => { if (x !== editing.el) x.innerHTML = t[L]; });
           document.querySelectorAll(`.tf[data-i="${editing.i}"] .rte[data-lang="${L}"]`).forEach((o) => o.innerHTML = t[L]); });
         fdoc.addEventListener("keydown", (e) => { if (editing && e.key === "Enter") { e.preventDefault(); fdoc.execCommand("insertLineBreak"); } });
         fdoc.addEventListener("paste", (e) => { if (!editing) return; e.preventDefault(); fdoc.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\s*\n\s*/g, " ")); }, true);
@@ -896,7 +917,7 @@ function pageEdit(file, name, opts = {}){
     view().querySelectorAll(".lsw button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.l === L)); load(); });
   hist = makeHist(() => JSON.stringify([d.texts, d.images, d.hidden]), (v) => { const [tx, im, hd] = JSON.parse(v); d.hidden.splice(0, d.hidden.length, ...(hd || [])); paintHidden();
     tx.forEach((t, i) => Object.assign(d.texts[i], t)); im.forEach((m, i) => Object.assign(d.images[i], m));
-    d.texts.forEach((t, i) => { const el = fEl(`[data-k="${t.key}"]`); if (el && el.innerHTML !== t[L]) el.innerHTML = t[L];
+    d.texts.forEach((t, i) => { fdoc && fdoc.querySelectorAll(`[data-k="${t.key}"]`).forEach((el) => { if (el.innerHTML !== t[L]) el.innerHTML = t[L]; });
       document.querySelectorAll(`.tf[data-i="${i}"] .rte`).forEach((r) => { if (r.innerHTML !== t[r.dataset.lang]) r.innerHTML = t[r.dataset.lang] || ""; }); });
     d.images.forEach((m, i) => { document.querySelectorAll(`.ph[data-i="${i}"] img`).forEach((x) => { if (!x.src.startsWith("blob:")) x.src = siteImg(m.src); }); document.querySelectorAll(`.ph[data-i="${i}"] [data-alt]`).forEach((x) => x.value = m.alt); });
     setDirty(saveFn); });
