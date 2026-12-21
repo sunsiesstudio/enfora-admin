@@ -690,25 +690,6 @@ function pageEdit(file, name){
         fdoc.addEventListener("paste", (e) => { if (!editing) return; e.preventDefault(); fdoc.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\s*\n\s*/g, " ")); }, true);
         fdoc.addEventListener("selectionchange", () => { if (!editing) return; const sl = fwin().getSelection(); if (sl.rangeCount && editing.el.contains(sl.anchorNode)) { fRange = sl.getRangeAt(0).cloneRange(); stateFrame(); } });
         fdoc.addEventListener("submit", (e) => e.preventDefault(), true);
-        // pencils: one on every text and photo that can be edited
-        const layer = fdoc.createElement("div"); layer.id = "adm-pens"; fdoc.body.append(layer);
-        const PEN = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" stroke="currentColor" stroke-width="2"/></svg>';
-        const CAM = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-        let targets = [];
-        const collect = () => { targets = [...fdoc.querySelectorAll("[data-k], img[data-ci]")].filter((el) => el.dataset.k ? d.texts.some((t) => t.key === el.dataset.k) : d.images.some((m) => m.id === el.dataset.ci)); };
-        const visible = (el) => { const cs = fwin().getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity !== 0; };
-        let raf = 0;
-        const paintPens = () => { raf = 0; const vw = fwin().innerWidth, vh = fwin().innerHeight; let html = "";
-          targets.forEach((el, n) => { if (editing && editing.el === el) return; const r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.bottom < 0 || r.top > vh || !visible(el)) return;
-            const img = el.tagName === "IMG"; const x = Math.min(vw - 34, Math.max(4, img ? r.right - 40 : r.right - 6)), y = Math.max(4, img ? r.top + 10 : r.top - 12);
-            html += `<button type="button" class="adm-pen${img ? " im" : ""}" data-n="${n}" style="left:${x}px;top:${y}px" aria-label="Editar">${img ? CAM : PEN}</button>`; });
-          layer.innerHTML = html; };
-        const queue = () => { if (!raf) raf = fwin().requestAnimationFrame(paintPens); };
-        collect(); queue(); setTimeout(() => { collect(); queue(); }, 900);
-        fwin().addEventListener("scroll", queue, {passive: true}); fwin().addEventListener("resize", queue);
-        layer.addEventListener("click", (e) => { const b = e.target.closest(".adm-pen"); if (!b) return; e.preventDefault(); e.stopPropagation(); const el = targets[+b.dataset.n]; if (!el) return;
-          if (el.dataset.k) { const i = d.texts.findIndex((t) => t.key === el.dataset.k); onTap("t", i, el); } else { const i = d.images.findIndex((m) => m.id === el.dataset.ci); onTap("p", i, el); } queue(); }, true);
-        repaintPens = queue;
         paintHidden();
         if (pendingSec != null) { const n = pendingSec; pendingSec = null; setTimeout(() => { const b = fBox(secs[n]); if (b) b.scrollIntoView({block: "start"}); }, 250); }
         let tk = null; fwin().addEventListener("scroll", () => { clearTimeout(tk); tk = setTimeout(() => { const y = fwin().innerHeight * .35; let best = cur; secs.forEach((g, n) => { const b = fBox(g); if (b) { const r = b.getBoundingClientRect(); if (r.top <= y && r.bottom > y) best = n; } }); if (best !== cur) { cur = best; paintSec(); } }, 120); }, {passive: true});
