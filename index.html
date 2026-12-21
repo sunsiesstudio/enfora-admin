@@ -108,6 +108,7 @@ input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;text-
 .pv iframe{display:block;width:100%;height:calc(100dvh - 250px);min-height:420px;border:0;background:#fff}
 .pvh{margin:0;padding:10px 14px;background:var(--paper);border-top:1px solid var(--line);font-size:11px;letter-spacing:.08em;color:var(--taupe)}
 .pe[data-m=secs] .pv{display:none}.pe[data-m=prev] #secs{display:none}
+.pe[data-m=prev] .pvh{display:none}
 .lsw{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--paper);flex:none}
 .lsw button{border:0;background:none;padding:10px 14px;font-size:12px;letter-spacing:.1em;color:var(--taupe);cursor:pointer;min-width:48px}
 .lsw button[aria-pressed=true]{background:var(--deep);color:var(--cream)}
@@ -160,6 +161,7 @@ body.pfull main{padding-top:112px}
 body.pfull .pe[data-m=prev] .pv{top:99px}
 body.pfull.p1row main{padding-top:68px}body.pfull.p1row .pe[data-m=prev] .pv{top:53px}
 .pr1 .plist{margin-right:2px}
+.btn[data-save].dirty{background:var(--rose);border-color:var(--rose);color:#fff}
 .ibar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
 .ib-in{max-width:720px;margin:0 auto}.ibar .fmt{margin:0 0 8px}.ib-row{display:flex;gap:8px;justify-content:space-between}.ib-row .btn{min-height:40px;padding:0 16px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
@@ -215,7 +217,7 @@ body.pfull.p1row main{padding-top:68px}body.pfull.p1row .pe[data-m=prev] .pv{top
     </nav>
   </header>
   <main id="view"></main>
-  <div class="savebar" id="savebar" hidden><div class="in"><span class="sv-l"><span class="hbtns"><button type="button" data-h="undo" aria-label="Deshacer" title="Deshacer"></button><button type="button" data-h="redo" aria-label="Rehacer" title="Rehacer"></button></span><span id="saveMsg">Tienes cambios sin guardar.</span></span><button class="btn" id="saveBtn" type="button">Guardar y publicar</button></div></div>
+  <div class="savebar" id="savebar" hidden><div class="in"><span class="sv-l"><span class="hbtns"><button type="button" data-h="undo" aria-label="Deshacer" title="Deshacer"></button><button type="button" data-h="redo" aria-label="Rehacer" title="Rehacer"></button></span><span id="saveMsg">Tienes cambios sin guardar.</span></span><button class="btn" id="saveBtn" type="button">Guardar cambios</button></div></div>
 </section>
 
 <div class="toast" id="toast" hidden role="status"></div>
@@ -284,17 +286,21 @@ onAuthStateChanged(auth, async (user) => {
 
 /* ---------- state ---------- */
 const state = {tab: "p:index", dirty: false, onSave: null};
-function setDirty(fn){ document.querySelectorAll("#savebar [data-h]").forEach((b) => { if (!b.innerHTML) b.innerHTML = ICON[b.dataset.h]; }); paintHist();state.dirty = true; state.onSave = fn; $("#savebar").hidden = false; $("#saveMsg").textContent = "Tienes cambios sin guardar.";}
-function clean(){state.dirty = false; state.onSave = null; $("#savebar").hidden = true;}
+function setDirty(fn){ setTimeout(paintSave); document.querySelectorAll("#savebar [data-h]").forEach((b) => { if (!b.innerHTML) b.innerHTML = ICON[b.dataset.h]; }); paintHist();state.dirty = true; state.onSave = fn; $("#savebar").hidden = false; $("#saveMsg").textContent = "Tienes cambios sin guardar.";}
+function clean(){state.dirty = false; state.onSave = null; $("#savebar").hidden = true; paintSave();}
 window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
 function leaveOk(){return !state.dirty || confirm("Tienes cambios sin guardar. ¿Salir sin guardar?");}
-$("#saveBtn").addEventListener("click", async () => {
-  if (!state.onSave) return;
-  const b = $("#saveBtn"); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
-  try { await state.onSave(); clean(); toast("Guardado. La web se actualiza en unos 2 minutos."); }
+async function doSave(){
+  if (!state.onSave) { toast("No hay cambios que guardar."); return; }
+  const bs = document.querySelectorAll("#saveBtn,[data-save]"); bs.forEach((b) => { b.disabled = true; b.dataset.t = b.textContent; b.innerHTML = '<span class="spin"></span>'; });
+  try { await state.onSave(); clean(); toast("Cambios guardados. La web se actualiza en unos 2 minutos."); }
   catch (e) { toast(errMsg(e), 6000); }
-  b.disabled = false; b.textContent = "Guardar y publicar";
-});
+  bs.forEach((b) => { b.disabled = false; b.textContent = b.dataset.t || "Guardar cambios"; });
+  paintSave();
+}
+$("#saveBtn").addEventListener("click", doSave);
+document.addEventListener("click", (e) => { if (e.target.closest("[data-save]")) { e.preventDefault(); doSave(); } });
+function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
 const TABS = () => [["p:index", "Home"], ["menu", "Menú"], ["journal", "Journal"], ["brand", "Brand"]];
@@ -350,7 +356,7 @@ async function loadFrame(frame, url, css, onLoad){
   let html = "";
   try { html = await (await fetch(url, {cache: "no-store"})).text(); } catch (e) {}
   if (!html) { frame.closest(".pv").innerHTML = '<p class="empty">No se ha podido cargar la página.</p>'; return; }
-  html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, '<head><base href="' + url + '">').replace(/<\/head>/i, "<style>" + FRAME_CSS + css + "</style></head>");
+  html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, '<head><base href="' + url + '"><script>try{localStorage.setItem("enfora-lang","' + (url.includes("/es/") ? "es" : url.includes("/ca/") ? "ca" : "en") + '")}catch(e){}<\/script>').replace(/<\/head>/i, "<style>" + FRAME_CSS + css + "</style></head>");
   frame.addEventListener("load", () => { let fd = null; try { fd = frame.contentDocument; } catch (e) {} if (fd) onLoad(fd, frame.contentWindow); });
   frame.srcdoc = html;
 }
@@ -391,7 +397,7 @@ function postView(file){
   let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
   const url = siteUrl(L, "blog/" + p.slug + ".html");
   view().innerHTML = frameShell(L, `<button class="plist" id="pBack" type="button" aria-label="Volver al Journal">←</button><span id="ptS">${esc(p[L] && p[L].title || p.slug)}</span><button class="plist" id="pSet" type="button" aria-label="Ajustes del artículo">${GEAR}</button>${histBtns()}`) + `
-    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["bold","italic","h2","ul","link","img"])}<div class="ib-row">${histBtns()}<a class="btn ghost small" target="_blank" rel="noopener" href="${url}">Ver en la web</a><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
+    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["bold","italic","h2","ul","link","img"])}<div class="ib-row">${histBtns()}<button type="button" class="btn ghost small" data-save>Guardar cambios</button><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
     <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><span class="lbl">Ajustes del artículo</span><button type="button" class="btn small" id="shOk">Listo</button></div>
       <label class="field"><span>Fecha</span><input class="inp" type="date" data-k="date" value="${esc(p.date)}"></label>
       <label class="field"><span>Categoría</span><select class="inp" data-k="cat">${Object.entries(CATS).map(([v, t]) => `<option value="${v}" ${p.cat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -665,14 +671,14 @@ function pageEdit(file, name, opts = {}){
   let mode = "prev"; if (!Array.isArray(d.hidden)) d.hidden = [];
   let secs = [], cur = -1;
   if (!wide) document.body.classList.add("pfull", "p1row");
-  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button type="button" class="plist" id="plist" aria-label="Secciones"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><nav class="ptabs" aria-label="Páginas"></nav><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
+  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><nav class="ptabs" aria-label="Páginas"></nav><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
-    <div class="pe ${wide ? "both" : ""}"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
+    <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
-    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["italic","bold","link"])}<div class="ib-row">${histBtns()}<a class="btn ghost small" id="ibOpen" target="_blank" rel="noopener" href="#">Ver en la web</a><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
+    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["italic","bold","link"])}<div class="ib-row">${histBtns()}<button type="button" class="btn ghost small" data-save>Guardar cambios</button><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
     <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><span class="lbl" id="shT">Editar</span><button type="button" class="btn small" id="shOk">Listo</button></div><div id="shBody"></div></div></div>`;
   const pe = view().querySelector(".pe");
-  const setMode = (m) => { mode = m; if (wide) return; pe.dataset.m = m; document.body.dataset.pm = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); if (m === "secs") { try { stopEdit(); } catch (e) {} scrollTo(0, 0); } paintSec(); };
+  const setMode = (m) => { mode = m; pe.dataset.m = m; if (wide) return; pe.dataset.m = m; document.body.dataset.pm = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); if (m === "secs") { try { stopEdit(); } catch (e) {} scrollTo(0, 0); } paintSec(); };
   view().querySelectorAll("#pm button").forEach((b) => b.onclick = () => setMode(b.dataset.m)); setMode(mode);
   const pl = $("#plist"); if (pl) pl.onclick = () => setMode(mode === "secs" ? "prev" : "secs");
   view().querySelectorAll(".snav").forEach((b) => b.onclick = () => { if (!secs.length) return; goSec(Math.max(0, Math.min(secs.length - 1, (cur < 0 ? 0 : cur) + +b.dataset.d))); });
@@ -765,8 +771,7 @@ function pageEdit(file, name, opts = {}){
   function onTap(kind, i, el){
     if (kind === "t") { startEdit(i, el); return; }
     stopEdit(); hi(el);
-    if (wide) { const box = view().querySelector(`#secs .ph[data-i="${i}"]`); if (box) { box.closest(".sec").classList.add("open"); box.scrollIntoView({block: "center", behavior: "smooth"}); box.classList.add("flash"); setTimeout(() => box.classList.remove("flash"), 1600); } }
-    else openSheet(kind, i);
+    openSheet(kind, i);
   }
 
   async function load(){
@@ -795,12 +800,12 @@ function pageEdit(file, name, opts = {}){
         if (el.dataset.k && where[el.dataset.k] == null) where[el.dataset.k] = gid;
         if (el.dataset.ci && whereImg[el.dataset.ci] == null) whereImg[el.dataset.ci] = gid;
       });
-      html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, '<head><base href="' + pageUrl + '">');
+      html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, '<head><base href="' + pageUrl + '"><script>try{localStorage.setItem("enfora-lang","' + L + '")}catch(e){}<\/script>');
       html = html.replace(/<\/head>/i, '<style>#ec{display:none!important}[data-k],img[data-ci]{cursor:pointer}.adm-hi{outline:2px solid #EFB7AE!important;outline-offset:4px;border-radius:2px}[data-k]{pointer-events:auto!important}html body [data-off]{display:block!important;opacity:.3;filter:grayscale(1)}#adm-pens{position:fixed;inset:0;pointer-events:none;z-index:2147483646}.adm-pen{position:fixed;pointer-events:auto;width:30px;height:30px;border-radius:50%;border:0;background:#681E30;color:#F5E9DA;display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}.adm-pen.im{background:#F5E9DA;color:#681E30}.adm-ed{outline:2px solid #681E30!important;outline-offset:4px;background:rgba(255,255,255,.12);caret-color:currentColor;-webkit-user-select:text!important;user-select:text!important;cursor:text}.rv,.reveal{opacity:1!important;transform:none!important}</style></head>');
       frame.addEventListener("load", () => {
         try { fdoc = frame.contentDocument; } catch (e) { fdoc = null; }
         if (!fdoc) return;
-        if (opts.menu) { const mb = fdoc.querySelector("#menu,button.menu,[aria-label=Menu]"); if (mb) setTimeout(() => { passClick = true; mb.click(); passClick = false; }, 300); }
+        if (opts.menu) { const top = fdoc.getElementById("top"); if (top) { const keep = () => { if (!top.classList.contains("open")) top.classList.add("open"); }; keep(); new (fwin().MutationObserver)(keep).observe(top, {attributes: true, attributeFilter: ["class"]}); } }
         const under = (x, y) => { let best = null, area = 1e12; fdoc.querySelectorAll("[data-k]").forEach((el) => { const r = el.getBoundingClientRect(); if (r.width && r.height && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width * r.height < area) { best = el; area = r.width * r.height; } }); return best; };
         fdoc.addEventListener("click", (e) => {
           if (passClick) return;
@@ -853,8 +858,7 @@ function pageEdit(file, name, opts = {}){
     if (wide) $("#secs").querySelectorAll(".tf .rte").forEach((r) => r.addEventListener("focus", () => { const el = fEl(`[data-k="${d.texts[+r.closest(".tf").dataset.i].key}"]`); if (el) scrollPrev(el); }));
   }
   view().querySelectorAll(".lsw button").forEach((b) => b.onclick = () => { if (b.dataset.l === L) return; L = b.dataset.l; store.set("enfora-admin-plang", L); pageUrl = urlFor(L);
-    view().querySelectorAll(".lsw button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.l === L)); $("#ibOpen").href = pageUrl; load(); });
-  $("#ibOpen").href = pageUrl;
+    view().querySelectorAll(".lsw button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.l === L)); load(); });
   hist = makeHist(() => JSON.stringify([d.texts, d.images, d.hidden]), (v) => { const [tx, im, hd] = JSON.parse(v); d.hidden.splice(0, d.hidden.length, ...(hd || [])); paintHidden();
     tx.forEach((t, i) => Object.assign(d.texts[i], t)); im.forEach((m, i) => Object.assign(d.images[i], m));
     d.texts.forEach((t, i) => { const el = fEl(`[data-k="${t.key}"]`); if (el && el.innerHTML !== t[L]) el.innerHTML = t[L];
