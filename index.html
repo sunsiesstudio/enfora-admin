@@ -522,7 +522,7 @@ function postView(file){
   const onIn = (e) => { const t = e.target.closest("h1,.dek,.body"); if (!t) return;
     if (t === h1) p[L].title = h1.textContent.replace(/\s+/g, " ").trim(); else if (t === dek) p[L].dek = dek.textContent.replace(/\s+/g, " ").trim(); else p[L].body = readBody();
     if (t === h1) $("#ptS").textContent = p[L].title; mark(); };
-  loadFrame($("#pvF"), url, "[contenteditable=true]{outline:1px dashed rgba(166,76,84,.45);outline-offset:6px;border-radius:2px;cursor:text}[contenteditable=true]:focus{outline:2px solid #681E30}.body [contenteditable=false]{cursor:default}.hero-img img{cursor:pointer}.body figcaption:empty::before{content:'Pie de foto (opcional)';opacity:.5}", (doc, win) => {
+  loadFrame($("#pvF"), url, "header.top,footer.ef,.ef,.related,.more-posts,.share{display:none!important}body{padding-top:0!important}[contenteditable=true]{outline:1px dashed rgba(166,76,84,.45);outline-offset:6px;border-radius:2px;cursor:text}[contenteditable=true]:focus{outline:2px solid #681E30}.body [contenteditable=false]{cursor:default}.hero-img img{cursor:pointer}.body figcaption:empty::before{content:'Pie de foto (opcional)';opacity:.5}", (doc, win) => {
     fd = doc; fw = win;
     h1 = fd.querySelector("article h1"); dek = fd.querySelector("article .dek"); body = fd.querySelector("article .body"); hero = fd.querySelector(".hero-img img");
     if (!h1 || !body) { toast("No encuentro el texto de este artículo en la página."); return; }
