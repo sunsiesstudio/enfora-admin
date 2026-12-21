@@ -204,9 +204,9 @@ body.pfull .pe[data-m=prev] .pv{top:99px}
       <div class="who"><span id="whoEmail"></span><a href="https://enforastudio.com/es/" target="_blank" rel="noopener">Ver la web</a><button id="logout" type="button">Salir</button></div>
     </div>
     <nav class="tabs" aria-label="Secciones">
-      <button type="button" data-tab="journal" aria-pressed="true">Journal</button>
-      <button type="button" data-tab="pages" aria-pressed="false">Páginas</button>
-      <button type="button" data-tab="brand" aria-pressed="false">Marca</button>
+      <button type="button" data-tab="pages" aria-pressed="true">Home</button>
+      <button type="button" data-tab="journal" aria-pressed="false">Journal</button>
+      <button type="button" data-tab="brand" aria-pressed="false">Brand</button>
     </nav>
   </header>
   <main id="view"></main>
@@ -278,7 +278,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 /* ---------- state ---------- */
-const state = {tab: "journal", dirty: false, onSave: null};
+const state = {tab: "pages", dirty: false, onSave: null};
 function setDirty(fn){ document.querySelectorAll("#savebar [data-h]").forEach((b) => { if (!b.innerHTML) b.innerHTML = ICON[b.dataset.h]; }); paintHist();state.dirty = true; state.onSave = fn; $("#savebar").hidden = false; $("#saveMsg").textContent = "Tienes cambios sin guardar.";}
 function clean(){state.dirty = false; state.onSave = null; $("#savebar").hidden = true;}
 window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
@@ -519,7 +519,7 @@ async function pagesList(){
   catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
   const key = (f) => f.path.split("/").pop().replace(".json", "");
   files.sort((a, b) => PAGE_ORDER.indexOf(key(a)) - PAGE_ORDER.indexOf(key(b)));
-  view().innerHTML = `<div class="head"><div><span class="lbl">Páginas</span><h2>Textos <em>y fotos.</em></h2></div></div>
+  view().innerHTML = `<div class="head"><div><span class="lbl">Home</span><h2>Tu <em>web.</em></h2></div></div>
   <div class="list">${files.map((f, i) => { const im = (f.json.images || [])[0]; return `<button class="item" type="button" data-i="${i}"><img src="${esc(im ? imgUrl(im.src).replace(/\.jpg$/, im.src.endsWith(".jpg") ? ".jpg" : "") : "")}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(PAGE_NAMES[key(f)] || f.json.title)}</b><small>${(f.json.texts || []).length} textos · ${(f.json.images || []).length} fotos</small></span></button>`; }).join("")}</div>`;
   view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => pageEdit(files[+b.dataset.i], PAGE_NAMES[key(files[+b.dataset.i])])));
 }
@@ -535,7 +535,7 @@ function pageEdit(file, name){
   let mode = "secs"; if (!Array.isArray(d.hidden)) d.hidden = [];
   let secs = [], cur = -1;
   if (!wide) document.body.classList.add("pfull");
-  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="pback" type="button" aria-label="Volver a páginas">←</button><b>${esc(name)}</b><button type="button" class="plist" id="plist">Secciones</button><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><div class="pr2"><button type="button" class="snav" data-d="-1" aria-label="Sección anterior">‹</button><span id="ptS">Secciones</span><button type="button" class="snav" data-d="1" aria-label="Sección siguiente">›</button>${histBtns()}</div></div>`}<button class="back" type="button">← Páginas</button>
+  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="pback" type="button" aria-label="Volver a páginas">←</button><b>${esc(name)}</b><button type="button" class="plist" id="plist">Secciones</button><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><div class="pr2"><button type="button" class="snav" data-d="-1" aria-label="Sección anterior">‹</button><span id="ptS">Secciones</span><button type="button" class="snav" data-d="1" aria-label="Sección siguiente">›</button>${histBtns()}</div></div>`}<button class="back" type="button">← Home</button>
     <div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe ${wide ? "both" : ""}"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
