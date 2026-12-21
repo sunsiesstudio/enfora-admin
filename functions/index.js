@@ -2,11 +2,16 @@
    One callable function. The admin page (admin.enforastudio.com) signs in with an email link,
    and this function reads and writes the website files in sunsiesstudio/enfora-studio
    with a GitHub token that never leaves the server. Only allowed emails can use it. */
-const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
+const {initializeApp} = require("firebase-admin/app");
+const {getFirestore, FieldValue} = require("firebase-admin/firestore");
+const {GoogleAuth} = require("google-auth-library");
+initializeApp();
 const {defineSecret, defineString} = require("firebase-functions/params");
 
 const GITHUB_TOKEN = defineSecret("GITHUB_TOKEN");
 const ALLOWED = defineString("ALLOWED_EMAILS", {default: "hola@enforastudio.com"});
+const GA_PROPERTY = defineString("GA_PROPERTY", {default: ""});
 const REPO = "sunsiesstudio/enfora-studio";
 const BRANCH = "main";
 
@@ -96,5 +101,59 @@ exports.admin = onCall({region: "europe-west1", secrets: [GITHUB_TOKEN], cors: [
     return {path};
   }
 
+  /* ---- messages from the website forms (stored in Firestore by the contact function) ---- */
+  if (action === "messages") {
+    const snap = await getFirestore().collection("messages").orderBy("createdAt", "desc").limit(200).get();
+    return {items: snap.docs.map((d) => { const x = d.data(); return {id: d.id, ...x, createdAt: x.createdAt ? x.createdAt.toDate().toISOString() : null}; })};
+  }
+  if (action === "messageRead" || action === "messageDelete") {
+    const id = String((req.data || {}).id || ""); if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw new HttpsError("invalid-argument", "Mensaje no válido.");
+    const ref = getFirestore().collection("messages").doc(id);
+    if (action === "messageDelete") await ref.delete(); else await ref.update({read: (req.data || {}).read !== false});
+    return {ok: true};
+  }
+
+  /* ---- statistics from Google Analytics 4 ---- */
+  if (action === "stats") {
+    const prop = GA_PROPERTY.value().trim().replace(/^none$/, "");
+    if (!/^\d+$/.test(prop)) throw new HttpsError("failed-precondition", "Falta conectar Google Analytics.");
+    const days = Math.min(365, Math.max(1, +((req.data || {}).days) || 28));
+    const auth = new GoogleAuth({scopes: ["https://www.googleapis.com/auth/analytics.readonly"]});
+    const token = await auth.getAccessToken();
+    const run = async (body) => {
+      const r = await fetch("https://analyticsdata.googleapis.com/v1beta/properties/" + prop + ":runReport", {method: "POST",
+        headers: {"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+        body: JSON.stringify({dateRanges: [{startDate: days + "daysAgo", endDate: "today"}], ...body})});
+      const j = await r.json();
+      if (!r.ok) throw new HttpsError("failed-precondition", "Google Analytics: " + (j.error && j.error.message || r.status));
+      return (j.rows || []).map((row) => [...(row.dimensionValues || []).map((v) => v.value), ...(row.metricValues || []).map((v) => +v.value)]);
+    };
+    const [tot, byDay, pages, sources, countries, devices] = await Promise.all([
+      run({metrics: [{name: "activeUsers"}, {name: "sessions"}, {name: "screenPageViews"}, {name: "averageSessionDuration"}]}),
+      run({dimensions: [{name: "date"}], metrics: [{name: "activeUsers"}], orderBys: [{dimension: {dimensionName: "date"}}]}),
+      run({dimensions: [{name: "pagePath"}], metrics: [{name: "screenPageViews"}], limit: 10, orderBys: [{metric: {metricName: "screenPageViews"}, desc: true}]}),
+      run({dimensions: [{name: "sessionDefaultChannelGroup"}], metrics: [{name: "sessions"}], limit: 8, orderBys: [{metric: {metricName: "sessions"}, desc: true}]}),
+      run({dimensions: [{name: "country"}], metrics: [{name: "activeUsers"}], limit: 8, orderBys: [{metric: {metricName: "activeUsers"}, desc: true}]}),
+      run({dimensions: [{name: "deviceCategory"}], metrics: [{name: "activeUsers"}], orderBys: [{metric: {metricName: "activeUsers"}, desc: true}]}),
+    ]);
+    const t = tot[0] || [0, 0, 0, 0];
+    return {days, users: t[0], sessions: t[1], views: t[2], avgSeconds: Math.round(t[3]), byDay, pages, sources, countries, devices};
+  }
+
   throw new HttpsError("invalid-argument", "Acción desconocida.");
+});
+
+/* Public endpoint for the website forms: enforastudio.com POSTs here, the message is kept in Firestore
+   and shows up in the admin under Mensajes. */
+const clip = (v, n) => String(v == null ? "" : v).replace(/\u0000/g, "").trim().slice(0, n);
+exports.contact = onRequest({region: "europe-west1", cors: ["https://enforastudio.com", "https://www.enforastudio.com", "https://sunsiesstudio.github.io", /localhost/], maxInstances: 3}, async (req, res) => {
+  if (req.method !== "POST") { res.status(405).json({ok: false}); return; }
+  const b = req.body || {};
+  if (b._gotcha) { res.json({ok: true}); return; } // bots fill the hidden field
+  const email = clip(b.email, 200).toLowerCase(), name = clip(b.name, 200);
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { res.status(400).json({ok: false, error: "Faltan el nombre o el email."}); return; }
+  const doc = {name, email, place: clip(b.place, 300), website: clip(b.website, 300), help: clip(b.help, 500), message: clip(b.message, 5000),
+    language: clip(b.language, 10), page: clip(b.page, 300), read: false, createdAt: FieldValue.serverTimestamp()};
+  await getFirestore().collection("messages").add(doc);
+  res.json({ok: true});
 });

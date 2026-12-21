@@ -205,6 +205,27 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .php .alt{margin-top:14px;font-size:12px;color:var(--taupe)}.php .alt summary{cursor:pointer;letter-spacing:.08em;text-transform:uppercase;font-size:11px;padding:6px 0}
 .sht{font:400 24px/1 var(--serif);color:var(--deep);font-weight:400}
 .sh-top .ibok{width:40px;height:40px;border:0;border-radius:999px;background:var(--wine);color:var(--cream);display:grid;place-items:center;cursor:pointer;padding:0}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:10px;padding:0 6px;border-radius:999px;background:var(--rose);color:#fff;font:400 12px/1 var(--sans);font-style:normal;vertical-align:middle}
+.setup{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:640px}.setup h3{font:400 26px/1.15 var(--serif);color:var(--deep);margin:0 0 8px}.setup ol{padding-left:20px;line-height:1.7}.setup code{font-size:11px;background:var(--cream);padding:2px 6px;border-radius:6px;word-break:break-all}
+.msgs{display:grid;gap:10px}
+.msg{background:var(--paper);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mh{display:flex;width:100%;gap:12px;align-items:center;background:none;border:0;padding:14px 16px;text-align:left;cursor:pointer}
+.mh .dot{width:9px;height:9px;border-radius:50%;flex:none;background:transparent}.msg.new .dot{background:var(--rose)}
+.mw{flex:1;min-width:0}.mw b{display:block;font:400 20px/1.2 var(--serif);color:var(--deep);font-weight:400}.msg.new .mw b{color:var(--wine)}
+.mw small{display:block;color:var(--taupe);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh time{font-size:11px;color:var(--taupe);white-space:nowrap}
+.mb{padding:0 16px 16px 37px}.mm{margin:0 0 14px;line-height:1.6}
+.mb dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px;margin:0 0 14px}.mb dt{color:var(--taupe)}.mb dd{margin:0;word-break:break-word}
+.ma{display:flex;flex-wrap:wrap;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 12px}.kpis div{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px}
+.kpis b{display:block;font:400 34px/1 var(--serif);color:var(--deep);font-weight:400}.kpis span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
+@media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}}
+.sbox{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px}.sbox h4{margin:0 0 12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--rose);font-weight:400}
+.bars{display:block;width:100%;height:140px}.bars rect{fill:var(--wine)}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:720px){.sgrid{grid-template-columns:1fr}}
+.rk{list-style:none;margin:0;padding:0}.rk li{position:relative;display:flex;justify-content:space-between;gap:12px;padding:8px 10px;font-size:12px;border-radius:8px;overflow:hidden}
+.rk li span{position:relative;z-index:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk li b{position:relative;z-index:1;font-weight:400;color:var(--deep)}
+.rk li i{position:absolute;left:0;top:0;bottom:0;background:var(--cream);z-index:0}
 .ibar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
 .ib-in{max-width:720px;margin:0 auto}.ibar .fmtw{margin:0}.ib-row{display:flex;gap:8px;justify-content:space-between}.ib-row .btn{min-height:40px;padding:0 16px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
@@ -337,6 +358,7 @@ onAuthStateChanged(auth, async (user) => {
   try { await api({action: "whoami"}); }
   catch (e) { if (/permission|acceso/i.test(String(e && (e.code || e.message)))) { await signOut(auth); $("#login").hidden = false; $("#app").hidden = true; const m = document.querySelector("#login .msg"); if (m) m.textContent = "Este email no tiene acceso. Pide a Enfora que te dé acceso."; return; } }
   show(state.tab);
+  api({action: "messages"}).then((r) => { state.unread = r.items.filter((m) => !m.read).length; paintTabs(); }).catch(() => {});
 });
 
 /* ---------- state ---------- */
@@ -358,15 +380,15 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-save]"))
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["brand", "Branding", "Marca"]];
+const TABS = () => [["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"], ["stats", "Estadísticas", "Actividad"]];
 function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
-  const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}</button>`).join(""); } }
+  const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
   if (e.target.closest("[data-close]") || e.target.id === "drawer" || e.target.closest("[data-tab]")) $("#drawer").hidden = true; });
 function show(tab){
   if (tab === "pages") tab = "p:index";
   state.tab = tab; document.body.classList.remove("pfull", "p1row"); paintTabs();
-  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({journal: journalList, brand: brandEdit})[tab]();
+  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView})[tab]();
 }
 const view = () => $("#view");
 const loading = () => { view().innerHTML = '<p class="empty"><span class="spin"></span>&nbsp; Cargando…</p>'; };
@@ -981,6 +1003,78 @@ function pageEdit(file, name, opts = {}){
     d.images.forEach((m, i) => { document.querySelectorAll(`.ph[data-i="${i}"] img`).forEach((x) => { if (!x.src.startsWith("blob:")) x.src = siteImg(m.src); }); document.querySelectorAll(`.ph[data-i="${i}"] [data-alt]`).forEach((x) => x.value = m.alt); });
     setDirty(saveFn); });
   load();
+}
+
+
+/* ---------- Mensajes: what people send from the website forms ---------- */
+const fmtDate = (iso) => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString("es-ES", {day: "numeric", month: "short"}) + " · " + d.toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit"}); };
+async function messagesView(){
+  document.body.classList.remove("pfull", "p1row");
+  loading();
+  let items;
+  try { items = (await api({action: "messages"})).items; }
+  catch (e) {
+    const m = errMsg(e);
+    if (/firestore|database|NOT_FOUND|not found|5 NOT|disabled|failed-precondition/i.test(String(e && (e.message || e.code)))) {
+      view().innerHTML = `<div class="setup"><h3>Falta un paso para recibir mensajes</h3><p>Activa la base de datos donde se guardan (un minuto):</p><ol><li>Abre <a href="https://console.firebase.google.com/project/enfora-admin-ce4f3/firestore" target="_blank" rel="noopener">Firestore en Firebase</a>.</li><li>Pulsa <b>Create database</b>.</li><li>Ubicación: <b>europe-west1</b>. Modo: <b>production</b>. Crear.</li></ol><button class="btn small" id="retry" type="button">Ya está, reintentar</button></div>`;
+      $("#retry").onclick = messagesView; return;
+    }
+    failView(e, messagesView); return;
+  }
+  state.unread = items.filter((m) => !m.read).length; paintTabs();
+  if (!items.length) { view().innerHTML = '<div class="setup"><h3>Aún no hay mensajes</h3><p>Cuando alguien escriba desde el formulario de la web, aparecerá aquí.</p></div>'; return; }
+  view().innerHTML = `<div class="msgs">${items.map((m, i) => `<article class="msg${m.read ? "" : " new"}" data-i="${i}">
+    <button type="button" class="mh"><span class="dot"></span><span class="mw"><b>${esc(m.name)}</b><small>${esc(m.place || m.email)}</small></span><time>${esc(fmtDate(m.createdAt))}</time></button>
+    <div class="mb" hidden>
+      <p class="mm">${esc(m.message || "(sin mensaje)").replace(/\n/g, "<br>")}</p>
+      <dl>${m.email ? `<dt>Email</dt><dd><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></dd>` : ""}${m.place ? `<dt>Alojamiento</dt><dd>${esc(m.place)}</dd>` : ""}${m.website ? `<dt>Web</dt><dd><a href="${esc(/^https?:/.test(m.website) ? m.website : "https://" + m.website)}" target="_blank" rel="noopener">${esc(m.website)}</a></dd>` : ""}${m.help ? `<dt>Le interesa</dt><dd>${esc(m.help)}</dd>` : ""}${m.language ? `<dt>Idioma</dt><dd>${esc(m.language)}</dd>` : ""}</dl>
+      <div class="ma"><a class="btn small" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Enfora Studio · " + (m.place || m.name))}">Responder</a><button class="btn ghost small" type="button" data-unread>Marcar como no leído</button><button class="btn ghost small danger" type="button" data-del>Borrar</button></div>
+    </div></article>`).join("")}</div>`;
+  view().querySelectorAll(".msg").forEach((el) => {
+    const m = items[+el.dataset.i];
+    el.querySelector(".mh").onclick = () => { const b = el.querySelector(".mb"); b.hidden = !b.hidden;
+      if (!b.hidden && !m.read) { m.read = true; el.classList.remove("new"); state.unread = Math.max(0, (state.unread || 1) - 1); paintTabs(); api({action: "messageRead", id: m.id, read: true}).catch(() => {}); } };
+    el.querySelector("[data-unread]").onclick = () => { m.read = false; el.classList.add("new"); el.querySelector(".mb").hidden = true; state.unread = (state.unread || 0) + 1; paintTabs(); api({action: "messageRead", id: m.id, read: false}).catch(() => {}); };
+    el.querySelector("[data-del]").onclick = async () => { if (!confirm("¿Borrar este mensaje?")) return; try { await api({action: "messageDelete", id: m.id}); el.remove(); if (!m.read) { state.unread--; paintTabs(); } } catch (e) { toast(errMsg(e), 6000); } };
+  });
+}
+
+/* ---------- Estadísticas: Google Analytics in plain words ---------- */
+async function statsView(days){
+  document.body.classList.remove("pfull", "p1row");
+  days = days || +store.get("enfora-admin-days") || 28; store.set("enfora-admin-days", days);
+  loading();
+  let r;
+  try { r = await api({action: "stats", days}, 40000); }
+  catch (e) {
+    const m = errMsg(e);
+    if (/conectar Google Analytics|PERMISSION|permission|disabled|has not been used|not been enabled/i.test(String(e && e.message))) {
+      view().innerHTML = `<div class="setup"><h3>Conecta Google Analytics</h3><p>Tres pasos, solo una vez:</p><ol>
+        <li>Activa la API: abre <a href="https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com?project=enfora-admin-ce4f3" target="_blank" rel="noopener">Google Analytics Data API</a> y pulsa <b>Enable</b>.</li>
+        <li>En <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics</a> → Administrar → <b>Gestión de acceso a la propiedad</b> → + → añade este email con rol <b>Lector</b>:<br><code>564466391324-compute@developer.gserviceaccount.com</code></li>
+        <li>En Administrar → <b>Detalles de la propiedad</b>, copia el <b>ID de la propiedad</b> (un número) y pásamelo por el chat.</li></ol>
+        <p class="hint">Detalle técnico: ${esc(m)}</p><button class="btn small" id="retry" type="button">Reintentar</button></div>`;
+      $("#retry").onclick = () => statsView(days); return;
+    }
+    failView(e, () => statsView(days)); return;
+  }
+  const n = (x) => Math.round(x).toLocaleString("es-ES");
+  const mins = (s) => s >= 60 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + " min" : s + " s";
+  const max = Math.max(1, ...r.byDay.map((x) => x[1]));
+  const W = 600, H = 140, bw = W / Math.max(1, r.byDay.length);
+  const bars = r.byDay.map((x, i) => { const h = Math.max(2, (x[1] / max) * (H - 18)); return `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>${x[0].slice(6, 8)}/${x[0].slice(4, 6)}: ${x[1]} visitantes</title></rect>`; }).join("");
+  const SRC = {"Direct": "Directo", "Organic Search": "Google y buscadores", "Organic Social": "Redes sociales", "Referral": "Otras webs", "Paid Search": "Anuncios en buscadores", "Email": "Email", "Unassigned": "Sin clasificar", "Organic Video": "Vídeo", "Paid Social": "Anuncios en redes"};
+  const DEV = {desktop: "Ordenador", mobile: "Móvil", tablet: "Tablet"};
+  const list = (rows, lab = (x) => x) => { const top = Math.max(1, ...rows.map((x) => x[1])); return `<ul class="rk">${rows.map((x) => `<li><span>${esc(lab(x[0]))}</span><b>${n(x[1])}</b><i style="width:${(x[1] / top * 100).toFixed(1)}%"></i></li>`).join("") || '<li><span>Sin datos todavía</span></li>'}</ul>`; };
+  view().innerHTML = `<div class="langs" id="per">${[[7, "7 días"], [28, "28 días"], [90, "3 meses"]].map(([d, t]) => `<button type="button" data-d="${d}" aria-pressed="${d === r.days}">${t}</button>`).join("")}</div>
+    <div class="kpis"><div><b>${n(r.users)}</b><span>Visitantes</span></div><div><b>${n(r.sessions)}</b><span>Visitas</span></div><div><b>${n(r.views)}</b><span>Páginas vistas</span></div><div><b>${mins(r.avgSeconds)}</b><span>Tiempo medio</span></div></div>
+    <section class="sbox"><h4>Visitantes por día</h4><svg class="bars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Visitantes por día">${bars}</svg></section>
+    <div class="sgrid"><section class="sbox"><h4>Páginas más vistas</h4>${list(r.pages, (p) => p === "/" ? "Home" : p)}</section>
+    <section class="sbox"><h4>De dónde llegan</h4>${list(r.sources, (x) => SRC[x] || x)}</section>
+    <section class="sbox"><h4>Países</h4>${list(r.countries)}</section>
+    <section class="sbox"><h4>Dispositivo</h4>${list(r.devices, (x) => DEV[x] || x)}</section></div>
+    <p class="hint">Datos de Google Analytics. Solo cuentan las visitas que aceptan las cookies. Para ver cómo navegan (grabaciones y mapas de calor) abre <a href="https://clarity.microsoft.com/" target="_blank" rel="noopener">Clarity</a>.</p>`;
+  view().querySelectorAll("#per button").forEach((b) => b.onclick = () => statsView(+b.dataset.d));
 }
 
 /* ---------- Brand ---------- */
