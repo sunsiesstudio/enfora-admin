@@ -108,6 +108,8 @@ input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;text-
 .pv iframe{display:block;width:100%;height:calc(100dvh - 250px);min-height:420px;border:0;background:#fff}
 .pvh{margin:0;padding:10px 14px;background:var(--paper);border-top:1px solid var(--line);font-size:11px;letter-spacing:.08em;color:var(--taupe)}
 .pe[data-m=secs] .pv{display:none}.pe[data-m=prev] #secs{display:none}
+.ibar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
+.ib-in{max-width:720px;margin:0 auto}.ibar .fmt{margin:0 0 8px}.ib-row{display:flex;gap:8px;justify-content:space-between}.ib-row .btn{min-height:40px;padding:0 16px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
 .sh-in{width:100%;max-height:72dvh;overflow:auto;background:var(--cream);border-radius:20px 20px 0 0;padding:14px var(--pad) calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.18)}
 .sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
@@ -121,7 +123,14 @@ input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;text-
 .sec.open>button i{transform:rotate(45deg)}
 .sec .in{display:none;padding:0 16px 16px}.sec.open .in{display:block}
 .tf{margin:0 0 16px}.tf .lab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--taupe);margin-bottom:6px}
-.tf .lab button{background:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font:italic 14px Georgia,serif;color:var(--wine);cursor:pointer;text-transform:none;letter-spacing:0}
+.fmt{display:flex;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--paper);overflow:hidden;margin:0 0 10px}
+.fmt button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 2px;background:none;border:0;border-left:1px solid var(--line);color:var(--deep);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.fmt button:first-child{border-left:0}
+.fmt svg{width:22px;height:22px}
+.fmt small{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
+.fmt button[aria-pressed=true]{background:var(--deep);color:var(--cream)}.fmt button[aria-pressed=true] small{color:var(--blush)}
+.fmt button:active{background:var(--line)}
+.field>.fmt{position:sticky;top:112px;z-index:4;box-shadow:0 6px 14px -10px rgba(0,0,0,.25)}
 .tf .more{background:none;border:0;color:var(--wine);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:8px 0 0}
 .tf .others .lab{margin-top:10px}
 .ph{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;margin:0 0 14px}
@@ -314,32 +323,24 @@ function postEdit(file){
     <label class="field"><span>Título</span><input class="inp" data-l2="title" value="${esc(L.title)}"></label>
     <label class="field"><span>Entradilla</span><textarea class="inp" data-l2="dek" rows="3">${esc(L.dek)}</textarea></label>
     <div class="field"><span>Texto</span>
-      <div class="tools" id="rtTools"><button type="button" data-c="bold" title="Negrita"><b>B</b></button><button type="button" data-c="italic" title="Cursiva"><em>I</em></button><button type="button" data-c="h2" title="Subtítulo">Subtítulo</button><button type="button" data-c="p" title="Párrafo">Párrafo</button><button type="button" data-c="ul" title="Lista">• Lista</button><button type="button" data-c="link" title="Enlace">Enlace</button><button type="button" id="inImg" title="Foto">Foto</button></div>
+      ${fmtBar(["bold","italic","h2","ul","link","img"])}
       <div class="rte big" id="rtBody" contenteditable="true"></div>
-      <p class="hint">Escribe como en un documento. Selecciona texto para ponerlo en negrita, cursiva o enlace.</p></div>
+      <p class="hint">Escribe como en un documento. Para negrita, cursiva o enlace: selecciona las palabras y toca el botón.</p></div>
     ${!isNew ? '<button class="btn ghost small danger" id="del" type="button">Borrar artículo</button>' : ""}`;
     view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); journalList(); } };
     view().querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
     view().querySelectorAll("[data-l2]").forEach((el) => el.addEventListener("input", () => { p[lang][el.dataset.l2] = el.value; mark(); }));
     view().querySelectorAll(".langs button").forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
     const rt = $("#rtBody"); bodyToEditor(L.body, rt);
-    let savedRange = null;
-    const keep = () => { const sel = getSelection(); if (sel.rangeCount && rt.contains(sel.anchorNode)) savedRange = sel.getRangeAt(0).cloneRange(); };
-    const restore = () => { rt.focus(); if (savedRange) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(savedRange); } };
     const sync = () => { p[lang].body = editorToBody(rt); mark(); };
-    rt.addEventListener("input", sync); document.onselectionchange = keep;
+    rt.addEventListener("input", sync);
     rt.addEventListener("paste", (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertHTML", false, t.split(/\n\s*\n/).map((x) => "<p>" + esc(x).replace(/\n/g, "<br>") + "</p>").join("")); });
-    view().querySelectorAll("#rtTools [data-c]").forEach((b) => { b.addEventListener("mousedown", (e) => e.preventDefault()); b.onclick = () => {
-      restore(); const c = b.dataset.c;
-      if (c === "bold" || c === "italic") document.execCommand(c);
-      else if (c === "h2") document.execCommand("formatBlock", false, "<h2>");
-      else if (c === "p") document.execCommand("formatBlock", false, "<p>");
-      else if (c === "ul") document.execCommand("insertUnorderedList");
-      else if (c === "link") { const u = prompt("Pega el enlace (https://…)", "https://"); if (u && u !== "https://") { restore(); document.execCommand("createLink", false, u); } }
-      sync(); }; });
-    $("#inImg").addEventListener("mousedown", (e) => e.preventDefault());
-    $("#inImg").onclick = async () => { const f = await pickPhoto(); if (!f) return; try { const r = await uploadPhoto(f, p.slug);
-      restore(); document.execCommand("insertHTML", false, '<figure class="in" contenteditable="false"><img src="' + esc(r.preview) + '" data-os="../' + esc(r.path) + '" alt="' + esc(p[lang].title) + '"><figcaption contenteditable="true"></figcaption></figure><p><br></p>'); sync(); } catch (e) { toast(errMsg(e), 6000); } };
+    wireFmt(view().querySelector(".fmt"), () => rt, async (c, r) => {
+      if (c !== "img") return applyFmt(c, r);
+      const rg = lastSel.get(r); const f = await pickPhoto(); if (!f) return;
+      try { toast("Subiendo foto…", 20000); const u = await uploadPhoto(f, p.slug); toast("Foto añadida.");
+        r.focus(); if (rg) { const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }
+        document.execCommand("insertHTML", false, '<figure class="in" contenteditable="false"><img src="' + esc(u.preview) + '" data-os="../' + esc(u.path) + '" alt="' + esc(p[lang].title) + '"><figcaption contenteditable="true"></figcaption></figure><p><br></p>'); sync(); } catch (e) { toast(errMsg(e), 6000); } });
     $("#covBtn").onclick = async () => { const f = await pickPhoto(); if (!f) return; try { const r = await uploadPhoto(f, p.slug || "portada"); p.img = r.path.replace(/^img\//, ""); cover = r.preview; $("#cov").src = cover; $("#cov").style.visibility = ""; mark(); } catch (e) { toast(errMsg(e), 6000); } };
     const del = $("#del");
     if (del) del.onclick = async () => { if (!confirm("¿Borrar este artículo? No se puede deshacer desde aquí.")) return;
@@ -350,6 +351,42 @@ function postEdit(file){
 
 
 /* ---------- visual editing helpers ---------- */
+const ICON = {
+  bold: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>',
+  italic: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4h8M6 20h8M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  h2: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M14 5v14M5 12h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M17 12.5a2 2 0 1 1 3.4 1.4L17 18h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  p: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  ul: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="7" r="1.6" fill="currentColor"/><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="5" cy="17" r="1.6" fill="currentColor"/><path d="M10 7h10M10 12h10M10 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.7" fill="currentColor"/><path d="M5 17l5-5 3 3 2-2 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
+};
+const FMT_NAMES = {bold: "Negrita", italic: "Cursiva", h2: "Subtítulo", p: "Texto normal", ul: "Lista", link: "Enlace", img: "Foto"};
+const fmtBar = (cmds) => `<div class="fmt" role="toolbar" aria-label="Formato">${cmds.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}<small>${FMT_NAMES[c]}</small></button>`).join("")}</div>`;
+// remembers where the cursor was in each editable box, so tapping a toolbar button on a phone doesn't lose it
+const lastSel = new WeakMap();
+document.addEventListener("selectionchange", () => { const sl = getSelection(); if (!sl.rangeCount) return; const n = sl.anchorNode; const box = n && (n.nodeType === 1 ? n : n.parentElement); const r = box && box.closest && box.closest(".rte"); if (r) { lastSel.set(r, sl.getRangeAt(0).cloneRange()); bindFmtState(r); } });
+function bindFmtState(r){ const bar = r.closest(".tf,.field") && r.closest(".tf,.field").querySelector(".fmt"); if (!bar) return;
+  bar.querySelectorAll("[data-f]").forEach((b) => { const c = b.dataset.f; let on = false; try { if (c === "bold" || c === "italic") on = document.queryCommandState(c); else if (c === "ul") on = document.queryCommandState("insertUnorderedList"); else if (c === "h2") on = /^h2$/i.test(document.queryCommandValue("formatBlock")); } catch (e) {} b.setAttribute("aria-pressed", on); }); }
+function wireFmt(bar, getBox, run){
+  bar.querySelectorAll("[data-f]").forEach((b) => {
+    const go = (e) => { e.preventDefault(); const r = getBox(); if (!r) { toast("Toca primero el texto que quieras cambiar."); return; }
+      r.focus({preventScroll: true}); const rg = lastSel.get(r); if (rg) { const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }
+      run(b.dataset.f, r); bindFmtState(r); };
+    b.addEventListener("pointerdown", (e) => e.preventDefault());
+    b.addEventListener("click", go);
+  });
+}
+function applyFmt(c, r, onDone){
+  const sl = getSelection();
+  if ((c === "bold" || c === "italic" || c === "link") && sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
+  if (c === "bold" || c === "italic") document.execCommand(c);
+  else if (c === "h2") document.execCommand("formatBlock", false, /^h2$/i.test(document.queryCommandValue("formatBlock")) ? "<p>" : "<h2>");
+  else if (c === "p") document.execCommand("formatBlock", false, "<p>");
+  else if (c === "ul") document.execCommand("insertUnorderedList");
+  else if (c === "link") { const rg = sl.getRangeAt(0).cloneRange(); const u = prompt("Pega el enlace", "https://"); if (!u || u === "https://") return; r.focus(); sl.removeAllRanges(); sl.addRange(rg); document.execCommand("createLink", false, /^(https?:|mailto:|tel:|#|\/)/.test(u) ? u : "https://" + u); }
+  r.dispatchEvent(new Event("input"));
+}
+
 function cleanInline(html){
   const box = document.createElement("div"); box.innerHTML = html;
   const walk = (n) => { [...n.childNodes].forEach((c) => {
@@ -357,6 +394,7 @@ function cleanInline(html){
     const t = c.tagName;
     if (t === "I" || t === "EM") { const e = document.createElement("em"); if (c.getAttribute("style") && t === "EM") e.setAttribute("style", c.getAttribute("style")); e.append(...c.childNodes); c.replaceWith(e); }
     else if (t === "A") { const a = document.createElement("a"); a.setAttribute("href", c.getAttribute("href") || "#"); ["class","target","rel"].forEach((k) => c.getAttribute(k) && a.setAttribute(k, c.getAttribute(k))); a.append(...c.childNodes); c.replaceWith(a); }
+    else if (t === "B" || t === "STRONG") { const e = document.createElement("b"); e.append(...c.childNodes); c.replaceWith(e); }
     else if (t === "BR") {}
     else c.replaceWith(...c.childNodes);
   }); };
@@ -418,15 +456,16 @@ function pageEdit(file, name){
   const mark = () => setDirty(async () => { const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha; });
   const pageUrl = SITE + "es/" + (d.file === "index.html" ? "index.html" : d.file);
   const wide = matchMedia("(min-width:900px)").matches;
-  let mode = store.get("enfora-admin-pmode") || "secs";
+  let mode = store.get("enfora-admin-pmode2") || "prev";
   view().innerHTML = `<button class="back" type="button">← Páginas</button>
     <div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><a class="btn ghost small" target="_blank" rel="noopener" href="${pageUrl}">Abrir en la web</a></div>
-    ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Por secciones</button><button type="button" data-m="prev">Sobre la página</button></div>`}
-    <div class="pe ${wide ? "both" : ""}"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto o una foto para cambiarlo.</p></div>
+    ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="prev">Sobre la web</button><button type="button" data-m="secs">En lista</button></div>`}
+    <div class="pe ${wide ? "both" : ""}"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
+    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["italic","bold","link"])}<div class="ib-row"><button type="button" class="btn ghost small" id="ibLang">Inglés y catalán</button><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
     <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><span class="lbl" id="shT">Editar</span><button type="button" class="btn small" id="shOk">Listo</button></div><div id="shBody"></div></div></div>`;
   const pe = view().querySelector(".pe");
-  const setMode = (m) => { mode = m; store.set("enfora-admin-pmode", m); if (wide) return; pe.dataset.m = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); };
+  const setMode = (m) => { mode = m; store.set("enfora-admin-pmode2", m); if (wide) return; pe.dataset.m = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); };
   view().querySelectorAll("#pm button").forEach((b) => b.onclick = () => setMode(b.dataset.m)); setMode(mode);
   view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); pagesList(); } };
   const frame = $("#pvF"); let fdoc = null;
@@ -435,7 +474,7 @@ function pageEdit(file, name){
   const hi = (el) => { if (!fdoc) return; fdoc.querySelectorAll(".adm-hi").forEach((x) => x.classList.remove("adm-hi")); if (el) el.classList.add("adm-hi"); };
   function scrollPrev(el){ if (!el) return; hi(el); el.scrollIntoView({block: "center", behavior: "smooth"}); }
 
-  const fieldHtml = (i) => `<div class="tf" data-i="${i}"><div class="lab"><span>Castellano</span><button type="button" data-em>cursiva</button></div>
+  const fieldHtml = (i) => `<div class="tf" data-i="${i}">${fmtBar(["italic","bold","link"])}<div class="lab"><span>Castellano</span></div>
       <div class="rte" contenteditable="true" data-lang="es"></div>
       <button class="more" type="button">Inglés y catalán</button>
       <div class="others" hidden><div class="lab"><span>English</span></div><div class="rte" contenteditable="true" data-lang="en"></div>
@@ -453,9 +492,8 @@ function pageEdit(file, name){
         document.querySelectorAll(`.tf[data-i="${i}"] .rte[data-lang="${r.dataset.lang}"]`).forEach((o) => { if (o !== r) o.innerHTML = t[r.dataset.lang]; });
         if (r.dataset.lang === "es") { const el = fEl(`[data-k="${t.key}"]`); if (el) el.innerHTML = t.es; } });
     });
-    const em = tf.querySelector("[data-em]"); em.addEventListener("mousedown", (e) => e.preventDefault()); em.addEventListener("touchstart", (e) => e.preventDefault(), {passive: false});
-    const doEm = () => { const a = document.activeElement; if (a && a.classList.contains("rte") && tf.contains(a) && !getSelection().isCollapsed) { document.execCommand("italic"); a.dispatchEvent(new Event("input")); } else toast("Selecciona primero las palabras que quieras en cursiva."); };
-    em.onclick = doEm; em.addEventListener("touchend", (e) => { e.preventDefault(); doEm(); });
+    let cur = tf.querySelector('.rte[data-lang="es"]'); tf.querySelectorAll(".rte").forEach((r) => r.addEventListener("focus", () => cur = r));
+    wireFmt(tf.querySelector(".fmt"), () => cur, (c, r) => applyFmt(c, r));
     tf.querySelector(".more").onclick = (e) => { const o = tf.querySelector(".others"); o.hidden = !o.hidden; e.target.textContent = o.hidden ? "Inglés y catalán" : "Ocultar inglés y catalán"; };
   }
   function bindPhoto(c){
@@ -477,14 +515,46 @@ function pageEdit(file, name){
     sheet.hidden = false;
     if (kind === "t") { const r = el.querySelector(".rte"); r.focus(); const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }
   }
+  // ---- editing on top of the page ----
+  let editing = null; const ibar = $("#ibar");
+  const fwin = () => frame.contentWindow;
+  const placeBar = () => { const vv = window.visualViewport; ibar.style.bottom = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px" : "0px"; };
+  if (window.visualViewport) { visualViewport.addEventListener("resize", placeBar); visualViewport.addEventListener("scroll", placeBar); }
+  function stopEdit(){
+    if (!editing) return; const {el} = editing; el.removeAttribute("contenteditable"); el.classList.remove("adm-ed"); editing = null; ibar.hidden = true; hi(null);
+    try { fwin().getSelection().removeAllRanges(); } catch (e) {}
+  }
+  function startEdit(i, el){
+    if (editing && editing.el === el) return; stopEdit();
+    const t = d.texts[i]; editing = {i, el};
+    el.innerHTML = t.es; el.setAttribute("contenteditable", "true"); el.classList.add("adm-ed"); hi(el);
+    el.focus();
+    try { const sl = fwin().getSelection(), rg = fdoc.createRange(); rg.selectNodeContents(el); rg.collapse(false); sl.removeAllRanges(); sl.addRange(rg); } catch (e) {}
+    ibar.hidden = false; placeBar();
+  }
+  let fRange = null;
+  wireFmtFrame();
+  function wireFmtFrame(){
+    ibar.querySelectorAll("[data-f]").forEach((b) => {
+      b.addEventListener("pointerdown", (e) => e.preventDefault()); b.addEventListener("touchstart", (e) => e.preventDefault(), {passive: false});
+      const go = (e) => { e.preventDefault(); if (!editing) return; const el = editing.el; const sl = fwin().getSelection();
+        el.focus(); if (fRange) { sl.removeAllRanges(); sl.addRange(fRange); }
+        const c = b.dataset.f;
+        if (sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
+        if (c === "link") { const rg = sl.getRangeAt(0).cloneRange(); const u = prompt("Pega el enlace", "https://"); if (!u || u === "https://") return; el.focus(); sl.removeAllRanges(); sl.addRange(rg); fdoc.execCommand("createLink", false, /^(https?:|mailto:|tel:|#|\/)/.test(u) ? u : "https://" + u); }
+        else fdoc.execCommand(c);
+        el.dispatchEvent(new Event("input")); stateFrame(); };
+      b.addEventListener("click", go); b.addEventListener("touchend", go);
+    });
+    $("#ibOk").onclick = stopEdit;
+    $("#ibLang").onclick = () => { if (!editing) return; const i = editing.i; stopEdit(); openSheet("t", i); const o = $("#shBody .others"); if (o) { o.hidden = false; $("#shBody .more").textContent = "Ocultar inglés y catalán"; } };
+  }
+  function stateFrame(){ ibar.querySelectorAll("[data-f]").forEach((b) => { let on = false; try { if (b.dataset.f !== "link") on = fdoc.queryCommandState(b.dataset.f); } catch (e) {} b.setAttribute("aria-pressed", on); }); }
   function onTap(kind, i, el){
-    hi(el);
-    if (wide) { // desktop: jump to the field in the list beside the page
-      const box = view().querySelector(kind === "t" ? `#secs .tf[data-i="${i}"]` : `#secs .ph[data-i="${i}"]`); if (!box) return;
-      box.closest(".sec").classList.add("open"); box.scrollIntoView({block: "center", behavior: "smooth"});
-      box.classList.add("flash"); setTimeout(() => box.classList.remove("flash"), 1600);
-      const r = box.querySelector(".rte"); if (r) setTimeout(() => r.focus({preventScroll: true}), 350);
-    } else openSheet(kind, i);
+    if (kind === "t") { startEdit(i, el); return; }
+    stopEdit(); hi(el);
+    if (wide) { const box = view().querySelector(`#secs .ph[data-i="${i}"]`); if (box) { box.closest(".sec").classList.add("open"); box.scrollIntoView({block: "center", behavior: "smooth"}); box.classList.add("flash"); setTimeout(() => box.classList.remove("flash"), 1600); } }
+    else openSheet(kind, i);
   }
 
   (async () => {
@@ -508,16 +578,26 @@ function pageEdit(file, name){
         if (el.dataset.ci && whereImg[el.dataset.ci] == null) whereImg[el.dataset.ci] = gid;
       });
       html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, '<head><base href="' + pageUrl + '">');
-      html = html.replace(/<\/head>/i, '<style>#ec{display:none!important}[data-k],img[data-ci]{cursor:pointer}.adm-hi{outline:2px solid #EFB7AE!important;outline-offset:4px;border-radius:2px}.rv,.reveal{opacity:1!important;transform:none!important}</style></head>');
+      html = html.replace(/<\/head>/i, '<style>#ec{display:none!important}[data-k],img[data-ci]{cursor:pointer}.adm-hi{outline:2px solid #EFB7AE!important;outline-offset:4px;border-radius:2px}[data-k]{pointer-events:auto!important}.adm-ed{outline:2px solid #681E30!important;outline-offset:4px;background:rgba(255,255,255,.12);caret-color:currentColor;-webkit-user-select:text!important;user-select:text!important;cursor:text}.rv,.reveal{opacity:1!important;transform:none!important}</style></head>');
       frame.addEventListener("load", () => {
         try { fdoc = frame.contentDocument; } catch (e) { fdoc = null; }
         if (!fdoc) return;
+        const under = (x, y) => { let best = null, area = 1e12; fdoc.querySelectorAll("[data-k]").forEach((el) => { const r = el.getBoundingClientRect(); if (r.width && r.height && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width * r.height < area) { best = el; area = r.width * r.height; } }); return best; };
         fdoc.addEventListener("click", (e) => {
-          const k = e.target.closest("[data-k]"), im = e.target.closest("img[data-ci]"), pic = !k && !im && e.target.closest("picture,figure") && e.target.closest("picture,figure").querySelector("img[data-ci]");
-          if (k || im || pic || e.target.closest("a,button,label")) { e.preventDefault(); e.stopPropagation(); }
-          if (k) { const i = d.texts.findIndex((t) => t.key === k.dataset.k); if (i >= 0) onTap("t", i, k); }
+          if (editing && editing.el.contains(e.target)) { if (e.target.closest("a")) e.preventDefault(); return; }
+          let k = e.target.closest("[data-k]"); const im = e.target.closest("img[data-ci]");
+          if (!k && !im) k = under(e.clientX, e.clientY);
+          const pic = !k && !im && e.target.closest("picture,figure") && e.target.closest("picture,figure").querySelector("img[data-ci]");
+          e.preventDefault(); e.stopPropagation();
+          if (k) { const i = d.texts.findIndex((t) => t.key === k.dataset.k); if (i >= 0) onTap("t", i, k); else toast("Este texto no se puede editar desde aquí."); }
           else if (im || pic) { const x = im || pic; const i = d.images.findIndex((m) => m.id === x.dataset.ci); if (i >= 0) onTap("p", i, x); }
+          else stopEdit();
         }, true);
+        fdoc.addEventListener("input", (e) => { if (!editing || !editing.el.contains(e.target)) return; const t = d.texts[editing.i]; t.es = cleanInline(editing.el.innerHTML); mark();
+          document.querySelectorAll(`.tf[data-i="${editing.i}"] .rte[data-lang="es"]`).forEach((o) => o.innerHTML = t.es); });
+        fdoc.addEventListener("keydown", (e) => { if (editing && e.key === "Enter") { e.preventDefault(); fdoc.execCommand("insertLineBreak"); } });
+        fdoc.addEventListener("paste", (e) => { if (!editing) return; e.preventDefault(); fdoc.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\s*\n\s*/g, " ")); }, true);
+        fdoc.addEventListener("selectionchange", () => { if (!editing) return; const sl = fwin().getSelection(); if (sl.rangeCount && editing.el.contains(sl.anchorNode)) { fRange = sl.getRangeAt(0).cloneRange(); stateFrame(); } });
         fdoc.addEventListener("submit", (e) => e.preventDefault(), true);
       });
       frame.srcdoc = html;
