@@ -496,7 +496,7 @@ function draftsList(list){
   view().querySelector(".back").onclick = () => journalView();
   view().querySelectorAll(".item").forEach((b) => b.onclick = () => postEdit(list[+b.dataset.i]));
 }
-const GEAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const GEAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 function postView(file){
   const L = curLang();
   const p = structuredClone(file.json); let sha = file.sha;
@@ -537,7 +537,7 @@ function postView(file){
   const onIn = (e) => { const t = e.target.closest("h1,.dek,.body"); if (!t) return;
     if (t === h1) p[L].title = h1.textContent.replace(/\s+/g, " ").trim(); else if (t === dek) p[L].dek = dek.textContent.replace(/\s+/g, " ").trim(); else p[L].body = readBody();
     if (t === h1) $("#ptS").textContent = p[L].title; mark(); };
-  loadFrame($("#pvF"), url, "header.top,footer.ef,.ef,.related,.more-posts,.share{display:none!important}body{padding-top:0!important}[contenteditable=true]{outline:1px dashed rgba(166,76,84,.45);outline-offset:6px;border-radius:2px;cursor:text}[contenteditable=true]:focus{outline:2px solid #681E30}.body [contenteditable=false]{cursor:default}.hero-img img{cursor:pointer}.body figcaption:empty::before{content:'Pie de foto (opcional)';opacity:.5}", (doc, win) => {
+  loadFrame($("#pvF"), url, "header.top,footer.ef,.ef,.related,.more-posts,.share{display:none!important}body{padding-top:0!important}.ah{padding-top:28px!important}[contenteditable=true]{outline:1px dashed rgba(166,76,84,.45);outline-offset:6px;border-radius:2px;cursor:text}[contenteditable=true]:focus{outline:2px solid #681E30}.body [contenteditable=false]{cursor:default}.hero-img img{cursor:pointer}.body figcaption:empty::before{content:'Pie de foto (opcional)';opacity:.5}", (doc, win) => {
     fd = doc; fw = win;
     h1 = fd.querySelector("article h1"); dek = fd.querySelector("article .dek"); body = fd.querySelector("article .body"); hero = fd.querySelector(".hero-img img");
     if (!h1 || !body) { toast("No encuentro el texto de este artículo en la página."); return; }
