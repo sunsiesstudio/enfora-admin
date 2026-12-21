@@ -1,0 +1,427 @@
+# Admin de enforastudio.com (Sveltia CMS). Cada cambio guardado se publica solo: una GitHub Action
+# vuelve a generar las páginas (ES/CA, Journal, SEO) en un par de minutos.
+backend:
+  name: github
+  repo: sunsiesstudio/enfora-studio
+  branch: main
+  commit_messages:
+    create: "Admin: nuevo {{collection}} {{slug}}"
+    update: "Admin: edita {{collection}} {{slug}}"
+    delete: "Admin: borra {{collection}} {{slug}}"
+    uploadMedia: "Admin: sube {{path}}"
+    deleteMedia: "Admin: borra {{path}}"
+
+site_url: https://enforastudio.com
+display_url: https://enforastudio.com
+logo_url: https://enforastudio.com/img/logo.svg
+locale: es
+
+media_folder: img/uploads
+public_folder: /img/uploads
+
+collections:
+  - name: journal
+    label: "Journal"
+    label_singular: "artículo"
+    description: "Artículos del Journal. Escribe en los tres idiomas; si dejas un borrador marcado, no se publica."
+    folder: blog/posts
+    format: json
+    extension: json
+    create: true
+    identifier_field: slug
+    slug: "{{fields.slug}}"
+    summary: "{{es.title}} · {{date}}"
+    sortable_fields: [date, cat]
+    preview_path: "blog/{{slug}}.html"
+    fields:
+      - {label: "Slug (url, sin espacios)", name: slug, widget: string, pattern: ['^[a-z0-9-]+$', "Solo minúsculas, números y guiones"]}
+      - {label: "Fecha", name: date, widget: datetime, format: "YYYY-MM-DD", time_format: false, hint: "Si pones una fecha futura, sale ese día."}
+      - {label: "Categoría", name: cat, widget: select, options: [{label: "IA", value: ai}, {label: "Reserva", value: booking}, {label: "Marca", value: brand}, {label: "Caso (hotel concepto)", value: case}, {label: "GEO", value: geo}, {label: "Spas", value: spas}, {label: "Estudio", value: studio}, {label: "Bodas", value: weddings}]}
+      - {label: "Foto de portada", name: img, widget: image, choose_url: false, hint: "Mejor horizontal, mínimo 1600 px de ancho."}
+      - {label: "Minutos de lectura", name: read, widget: number, value_type: int, default: 4}
+      - {label: "Orden (mismo día)", name: order, widget: number, value_type: int, required: false}
+      - {label: "Borrador (no publicar)", name: draft, widget: boolean, default: false, required: false}
+      - label: "Castellano"
+        name: es
+        widget: object
+        collapsed: false
+        fields:
+          - {label: "Título", name: title, widget: string}
+          - {label: "Entradilla", name: dek, widget: text}
+          - {label: "Texto", name: body, widget: markdown, modes: [raw, rich_text], buttons: [bold, italic, link, heading-two, bulleted-list, numbered-list, quote], editor_components: [image]}
+      - label: "English"
+        name: en
+        widget: object
+        collapsed: true
+        fields:
+          - {label: "Título", name: title, widget: string}
+          - {label: "Entradilla", name: dek, widget: text}
+          - {label: "Texto", name: body, widget: markdown, modes: [raw, rich_text], buttons: [bold, italic, link, heading-two, bulleted-list, numbered-list, quote], editor_components: [image]}
+      - label: "Català"
+        name: ca
+        widget: object
+        collapsed: true
+        fields:
+          - {label: "Título", name: title, widget: string}
+          - {label: "Entradilla", name: dek, widget: text}
+          - {label: "Texto", name: body, widget: markdown, modes: [raw, rich_text], buttons: [bold, italic, link, heading-two, bulleted-list, numbered-list, quote], editor_components: [image]}
+
+  - name: pages
+    label: "Páginas"
+    description: "Textos y fotos de la home y de las páginas de servicios."
+    files:
+      - name: index
+        label: "Home"
+        file: content/pages/index.json
+        format: json
+        preview_path: ""
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+      - name: discover
+        label: "Descubrir"
+        file: content/pages/discover.json
+        format: json
+        preview_path: "es/discover.html"
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+      - name: desire
+        label: "Desear"
+        file: content/pages/desire.json
+        format: json
+        preview_path: "es/desire.html"
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+      - name: book
+        label: "Reservar"
+        file: content/pages/book.json
+        format: json
+        preview_path: "es/book.html"
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+      - name: anticipate
+        label: "Anticipar"
+        file: content/pages/anticipate.json
+        format: json
+        preview_path: "es/anticipate.html"
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+      - name: arrive
+        label: "Llegar"
+        file: content/pages/arrive.json
+        format: json
+        preview_path: "es/arrive.html"
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+      - name: presence
+        label: "Presencia digital"
+        file: content/pages/presence.json
+        format: json
+        preview_path: "es/presence.html"
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+      - name: brand-experience
+        label: "Marca y experiencia digital"
+        file: content/pages/brand-experience.json
+        format: json
+        preview_path: "es/brand-experience.html"
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+      - name: complete-journey
+        label: "El viaje completo"
+        file: content/pages/complete-journey.json
+        format: json
+        preview_path: "es/complete-journey.html"
+        fields:
+          - {label: "Página", name: title, widget: hidden}
+          - {label: "Archivo", name: file, widget: hidden}
+          - label: "Textos"
+            name: texts
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.es}}"
+            hint: "Cada bloque es un texto de la página en inglés, castellano y catalán. <em>…</em> pone la cursiva, <br> es un salto de línea."
+            fields:
+              - {label: "Clave", name: key, widget: hidden}
+              - {label: "English", name: en, widget: text}
+              - {label: "Castellano", name: es, widget: text}
+              - {label: "Català", name: ca, widget: text}
+          - label: "Fotos"
+            name: images
+            widget: list
+            allow_add: false
+            allow_remove: false
+            allow_reorder: false
+            collapsed: true
+            summary: "{{fields.alt}}"
+            hint: "Sube una foto nueva para cambiarla. Se crean solas las versiones web y móvil."
+            fields:
+              - {label: "Id", name: id, widget: hidden}
+              - {label: "Foto", name: src, widget: image, choose_url: false}
+              - {label: "Descripción (alt, en inglés)", name: alt, widget: string, required: false}
+
+  - name: brand
+    label: "Marca"
+    description: "Colores, tipografías y tamaños de toda la web."
+    files:
+      - name: theme
+        label: "Colores y tipografía"
+        file: content/theme.json
+        format: json
+        fields:
+          - label: "Colores"
+            name: colors
+            widget: object
+            fields:
+              - {label: "Vino (principal)", name: wine, widget: color}
+              - {label: "Vino oscuro", name: deep, widget: color}
+              - {label: "Rosa", name: rose, widget: color}
+              - {label: "Rosa claro", name: blush, widget: color}
+              - {label: "Crema (fondo)", name: cream, widget: color}
+              - {label: "Fondo de la portada", name: hero, widget: color}
+              - {label: "Amarillo mantequilla", name: butter, widget: color}
+              - {label: "Texto", name: ink, widget: color}
+              - {label: "Texto suave", name: taupe, widget: color}
+          - label: "Tipografías"
+            name: fonts
+            widget: object
+            fields:
+              - {label: "Títulos", name: serif, widget: select, options: ["Instrument Serif", "Cormorant Garamond", "Gilda Display"]}
+              - {label: "Texto", name: sans, widget: select, options: ["DM Mono", "Karla"]}
+          - label: "Tamaños (home)"
+            name: sizes
+            widget: object
+            collapsed: true
+            hint: "clamp(mínimo, tamaño según pantalla, máximo)"
+            fields:
+              - {label: "Titular grande", name: t-display, widget: string}
+              - {label: "Títulos de sección", name: t-h2, widget: string}
+              - {label: "Subtítulos", name: t-h3, widget: string}
+              - {label: "Entradilla", name: t-lead, widget: string}
+              - {label: "Texto", name: t-body, widget: string}
