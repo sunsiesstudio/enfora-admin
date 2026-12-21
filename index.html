@@ -333,7 +333,7 @@ function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
 const TABS = () => [["p:index", "Home"], ["journal", "Journal"], ["brand", "Brand"]];
-function paintTabs(){ const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
+function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
   const dn = $(".dr-nav"); if (dn) dn.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}</button>`).join(""); }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
   if (e.target.closest("[data-close]") || e.target.id === "drawer" || e.target.closest("[data-tab]")) $("#drawer").hidden = true; });
@@ -526,11 +526,12 @@ function postEdit(file){
     const r = await api({action: "write", path, sha, content: JSON.stringify(p), message: (isNew ? "Admin: nuevo artículo " : "Admin: edita artículo ") + p.slug});
     sha = r.sha; file = file || {path, sha}; 
   }
+  document.querySelectorAll("[data-web]").forEach((x) => x.href = !isNew && !p.draft ? SITE + (lang === "en" ? "" : lang + "/") + "blog/" + p.slug + ".html" : SITE + "es/blog/index.html");
   const render = () => {
     const L = p[lang];
     view().innerHTML = `<button class="back" type="button">← Journal</button>
     <div class="head"><div><span class="lbl">${isNew ? "Nuevo artículo" : "Editar artículo"}</span><h2>${esc(p.es.title) || "Sin <em>título.</em>"}</h2></div>
-      ${!isNew && !p.draft ? `<a class="btn ghost small" target="_blank" rel="noopener" href="${SITE}es/blog/${esc(p.slug)}.html">Ver en la web</a>` : ""}</div>
+</div>
     <div class="cover"><img id="cov" src="${esc(cover)}" alt="" onerror="this.style.visibility='hidden'"><div><button class="btn ghost small" id="covBtn" type="button">Cambiar portada</button><p class="hint">Horizontal, mínimo 1600 px de ancho.</p></div></div>
     <div class="grid2">
       <label class="field"><span>Url (sin espacios)</span><input class="inp" data-k="slug" value="${esc(p.slug)}" ${isNew ? "" : "readonly"} placeholder="mi-articulo"></label>
