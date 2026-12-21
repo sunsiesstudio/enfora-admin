@@ -226,6 +226,10 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .rk{list-style:none;margin:0;padding:0}.rk li{position:relative;display:flex;justify-content:space-between;gap:12px;padding:8px 10px;font-size:12px;border-radius:8px;overflow:hidden}
 .rk li span{position:relative;z-index:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk li b{position:relative;z-index:1;font-weight:400;color:var(--deep)}
 .rk li i{position:absolute;left:0;top:0;bottom:0;background:var(--cream);z-index:0}
+.fonts{display:grid;gap:14px;margin-top:24px}@media(min-width:720px){.fonts{grid-template-columns:1fr 1fr}}
+.fsel{appearance:none;-webkit-appearance:none;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23681E30' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 14px center;padding-right:36px}
+.fprev{margin:10px 2px 0;font-size:28px;line-height:1.15;color:var(--deep);text-transform:none;letter-spacing:0}
+.fprev[data-p=sans]{font-size:15px;color:var(--ink)}
 .ibar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
 .ib-in{max-width:720px;margin:0 auto}.ibar .fmtw{margin:0}.ib-row{display:flex;gap:8px;justify-content:space-between}.ib-row .btn{min-height:40px;padding:0 16px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
@@ -1079,18 +1083,26 @@ async function statsView(days){
 
 /* ---------- Brand ---------- */
 const COLOR_NAMES = {wine:"Vino",deep:"Granate",rose:"Rosa viejo",blush:"Rosa empolvado",cream:"Crema",hero:"Fondo portada",butter:"Mantequilla",ink:"Tinta",taupe:"Topo"};
+const FONT_CHOICES = {
+  serif: {"Las de Enfora": ["Instrument Serif", "Cormorant Garamond", "Gilda Display"], "Google Fonts": ["Playfair Display", "DM Serif Display", "Fraunces", "Libre Caslon Display", "Bodoni Moda", "EB Garamond", "Italiana", "Marcellus", "Newsreader", "Cormorant", "Young Serif", "Gloock"]},
+  sans: {"Las de Enfora": ["DM Mono", "Karla"], "Google Fonts": ["Inter", "DM Sans", "Work Sans", "Manrope", "Jost", "Outfit", "Figtree", "IBM Plex Mono", "Space Mono", "JetBrains Mono", "Lora", "Source Serif 4"]}};
+const loadedFonts = new Set();
+function loadPreviewFont(n){ if (!n || loadedFonts.has(n)) return; loadedFonts.add(n); const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + n.replace(/ /g, "+") + ":ital@0;1&display=swap"; document.head.append(l); }
 async function brandEdit(){
   loading();
   let r; try { r = await api({action: "read", path: "content/theme.json"}); } catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
   const t = JSON.parse(r.text); let sha = r.sha;
   const mark = () => setDirty(async () => { const w = await api({action: "write", path: "content/theme.json", sha, content: JSON.stringify(t), message: "Admin: edita la marca"}); sha = w.sha; });
   view().innerHTML = `
-  <p class="hint" style="margin:-8px 0 20px">Cambian en toda la web. Cuidado con el contraste: el texto tiene que seguir leyéndose bien.</p>
   <div class="colors">${Object.entries(t.colors).map(([k, v]) => `<div class="card"><input type="color" data-c="${k}" value="${esc(v)}"><div><b style="font:400 18px var(--serif);color:var(--deep)">${COLOR_NAMES[k] || k}</b><br><input class="inp" style="padding:6px 10px;margin-top:4px;width:110px" data-h="${k}" value="${esc(v)}"></div></div>`).join("")}</div>
-  <div class="grid2" style="margin-top:24px">${Object.entries(t.fonts).map(([k, v]) => `<label class="field"><span>${k === "serif" ? "Títulos" : "Texto"}</span><input class="inp" data-f="${k}" value="${esc(v)}"></label>`).join("")}</div>`;
+  <div class="fonts">${["serif", "sans"].map((k) => `<label class="field"><span>${k === "serif" ? "Letra de los títulos" : "Letra del texto"}</span>
+    <select class="inp fsel" data-f="${k}">${Object.entries(FONT_CHOICES[k]).map(([grp, list]) => `<optgroup label="${grp}">${list.map((n) => `<option ${n === t.fonts[k] ? "selected" : ""}>${n}</option>`).join("")}</optgroup>`).join("")}</select>
+    <p class="fprev" data-p="${k}">${k === "serif" ? "Hoteles con carácter" : "Reserva directa, sin comisiones."}</p></label>`).join("")}</div>`;
   view().querySelectorAll("[data-c]").forEach((el) => el.addEventListener("input", () => { t.colors[el.dataset.c] = el.value.toUpperCase(); view().querySelector(`[data-h="${el.dataset.c}"]`).value = el.value.toUpperCase(); mark(); }));
   view().querySelectorAll("[data-h]").forEach((el) => el.addEventListener("change", () => { if (!/^#[0-9a-f]{6}$/i.test(el.value)) { toast("Usa un color como #681E30"); return; } t.colors[el.dataset.h] = el.value.toUpperCase(); view().querySelector(`[data-c="${el.dataset.h}"]`).value = el.value; mark(); }));
-  view().querySelectorAll("[data-f]").forEach((el) => el.addEventListener("input", () => { t.fonts[el.dataset.f] = el.value; mark(); }));
+  const prev = (k) => { const n = t.fonts[k]; loadPreviewFont(n); const el = view().querySelector(`[data-p="${k}"]`); if (el) el.style.fontFamily = `"${n}", ${k === "serif" ? "Georgia, serif" : "ui-monospace, monospace"}`; };
+  ["serif", "sans"].forEach(prev);
+  view().querySelectorAll("select[data-f]").forEach((el) => el.addEventListener("change", () => { t.fonts[el.dataset.f] = el.value; prev(el.dataset.f); mark(); }));
 }
 </script>
 </body>
