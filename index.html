@@ -607,7 +607,7 @@ function cleanInline(html){
     else c.replaceWith(...c.childNodes);
   }); };
   walk(box);
-  return box.innerHTML.replace(/&nbsp;/g, " ").replace(/<br>$/, "").trim();
+  return box.innerHTML.replace(/&nbsp;/g, " ").replace(/<\/(em|b)><\1>/g, "").replace(/<br>$/, "").trim();
 }
 function mdToHtml(md){
   const inl = (t) => esc(t).replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
