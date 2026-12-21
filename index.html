@@ -510,7 +510,7 @@ function postView(file){
       <label class="field"><span>Categoría</span><select class="inp" data-k="cat">${Object.entries(CATS).map(([v, t]) => `<option value="${v}" ${p.cat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <label class="field"><span>Minutos de lectura</span><input class="inp" type="number" min="1" data-k="read" value="${esc(p.read)}"></label>
       <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="draft" ${p.draft ? "checked" : ""}> <span style="margin:0">Borrador: quitarlo de la web</span></label>
-      <p class="hint">La portada se cambia tocando la foto grande del artículo.</p>
+      
       <button class="btn ghost small danger" id="del" type="button" style="margin-top:18px">Borrar artículo</button></div></div>`;
   paintTabs();
   view().querySelectorAll(".lsw button").forEach((b) => b.onclick = () => { if (!leaveOk()) return; clean(); store.set("enfora-admin-plang", b.dataset.l); postView(file); });
