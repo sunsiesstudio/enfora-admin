@@ -179,6 +179,16 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .dr-nav button{text-align:left;background:none;border:0;padding:12px 14px;border-radius:12px;font:400 30px/1.1 var(--serif);color:var(--deep);cursor:pointer}
 .dr-nav button[aria-current=true]{background:var(--paper);color:var(--wine)}
 .dr-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dr-foot small{flex-basis:100%;color:var(--taupe);font-size:11px;margin-top:6px}
+.fmtw{margin:0 0 10px}
+.fmtw .fmt{margin:0}
+.fmtw .fmt button{flex:1;min-height:46px;padding:0;gap:0}
+.fmtw .fmt .fmore{flex:0 0 46px;display:grid;place-items:center;background:none;border:0;border-left:1px solid var(--line);color:var(--wine);cursor:pointer}
+.fmtw .fmt .fmore svg{transition:transform .2s}.fmt .fmore[aria-expanded=true] svg{transform:rotate(180deg)}
+.fmt2{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.fmt2[hidden]{display:none}
+.fmt2 button{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:0;border-radius:8px;background:var(--cream);color:var(--deep);font-size:12px;cursor:pointer}
+.fmt2 button svg{width:18px;height:18px}
+.fmt2 button:disabled{opacity:.35}
 .ibar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
 .ib-in{max-width:720px;margin:0 auto}.ibar .fmt{margin:0 0 8px}.ib-row{display:flex;gap:8px;justify-content:space-between}.ib-row .btn{min-height:40px;padding:0 16px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
@@ -201,7 +211,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .fmt small{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
 .fmt button[aria-pressed=true]{background:var(--deep);color:var(--cream)}.fmt button[aria-pressed=true] small{color:var(--blush)}
 .fmt button:active{background:var(--line)}
-.field>.fmt{position:sticky;top:112px;z-index:4;box-shadow:0 6px 14px -10px rgba(0,0,0,.25)}
+.field>.fmtw{position:sticky;top:112px;z-index:4;box-shadow:0 6px 14px -10px rgba(0,0,0,.25)}
 .tf .more{background:none;border:0;color:var(--wine);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:8px 0 0}
 .tf .others .lab{margin-top:10px}
 .ph{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;margin:0 0 14px}
@@ -437,7 +447,7 @@ function postView(file){
   let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
   const url = siteUrl(L, "blog/" + p.slug + ".html");
   view().innerHTML = frameShell(L, `<button class="plist" id="pBack" type="button" aria-label="Volver al Journal">←</button><span id="ptS">${esc(p[L] && p[L].title || p.slug)}</span><button class="plist" id="pSet" type="button" aria-label="Ajustes del artículo">${GEAR}</button>${histBtns()}`) + `
-    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["bold","italic","h2","ul","link","img"])}<div class="ib-row">${histBtns()}<button type="button" class="btn ghost small" data-save>Guardar cambios</button><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
+    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["undo","redo","bold","italic","h2","ul","link","img"])}<div class="ib-row"><button type="button" class="btn ghost small" data-save>Guardar cambios</button><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
     <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><span class="lbl">Ajustes del artículo</span><button type="button" class="btn small" id="shOk">Listo</button></div>
       <label class="field"><span>Fecha</span><input class="inp" type="date" data-k="date" value="${esc(p.date)}"></label>
       <label class="field"><span>Categoría</span><select class="inp" data-k="cat">${Object.entries(CATS).map(([v, t]) => `<option value="${v}" ${p.cat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -491,7 +501,7 @@ function postView(file){
     try { const r = await uploadPhoto(f, p.slug || "portada"); p.img = r.path.replace(/^img\//, ""); hero.removeAttribute("srcset"); hero.src = r.preview; mark(); } catch (e) { toast(errMsg(e), 6000); } }
   ibar.querySelectorAll("[data-f]").forEach((b) => {
     b.addEventListener("pointerdown", (e) => e.preventDefault()); b.addEventListener("touchstart", (e) => e.preventDefault(), {passive: false});
-    const go = async (e) => { e.preventDefault(); const c = b.dataset.f; if (!active || b.disabled) return;
+    const go = async (e) => { e.preventDefault(); const c = b.dataset.f; if (c === "undo" || c === "redo") { if (state.hist) state.hist[c](); return; } if (!active || b.disabled) return;
       const sl = fw.getSelection(); active.focus(); if (fRange) { sl.removeAllRanges(); sl.addRange(fRange); }
       if (c === "img") { const rg = fRange; const f = await pickPhoto(); if (!f) return;
         try { const u = await uploadPhoto(f, p.slug);
@@ -502,6 +512,7 @@ function postView(file){
           if (blk && blk.nextSibling) body.insertBefore(fig, blk.nextSibling); else body.append(fig);
           const after = fd.createElement("p"); after.innerHTML = "<br>"; fig.after(after); fig.scrollIntoView({block: "center", behavior: "smooth"});
           p[L].body = readBody(); mark(); } catch (er) { toast(errMsg(er), 6000); } return; }
+      if (c === "clear") { fd.execCommand("removeFormat"); fd.execCommand("unlink"); onIn({target: active}); return; }
       if ((c === "bold" || c === "italic" || c === "link") && sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
       if (c === "link") { const rg = sl.getRangeAt(0).cloneRange(); const u = prompt("Pega el enlace", "https://"); if (!u || u === "https://") return; active.focus(); sl.removeAllRanges(); sl.addRange(rg); fd.execCommand("createLink", false, /^(https?:|mailto:|tel:|#|\/)/.test(u) ? u : "https://" + u); }
       else if (c === "h2") fd.execCommand("formatBlock", false, /^h2$/i.test(fd.queryCommandValue("formatBlock")) ? "<p>" : "<h2>");
@@ -590,11 +601,13 @@ const ICON = {
   link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   redo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H10a6 6 0 0 0 0 12h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  clear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12M12 5l-3 14M15 13l6 6M21 13l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.7" fill="currentColor"/><path d="M5 17l5-5 3 3 2-2 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
 };
 const EYE_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.3 4.2M6.1 6.1C3.6 7.8 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-const FMT_NAMES = {undo: "Deshacer", redo: "Rehacer", bold: "Negrita", italic: "Cursiva", h2: "Subtítulo", p: "Texto normal", ul: "Lista", link: "Enlace", img: "Foto"};
+const FMT_NAMES = {clear: "Quitar formato", undo: "Deshacer", redo: "Rehacer", bold: "Negrita", italic: "Cursiva", h2: "Subtítulo", p: "Texto normal", ul: "Lista", link: "Enlace", img: "Foto"};
 function makeHist(get, set){
   let stack = [get()], i = 0, t = null;
   const commit = () => { clearTimeout(t); t = null; const v = get(); if (v === stack[i]) return; stack = stack.slice(0, i + 1); stack.push(v); if (stack.length > 150) stack.shift(); i = stack.length - 1; paintHist(); };
@@ -610,7 +623,14 @@ function paintHist(){ const h = state.hist; const [u, r] = h ? h.can() : [false,
 const histBtns = () => `<span class="hbtns"><button type="button" data-h="undo" aria-label="Deshacer" title="Deshacer">${ICON.undo}</button><button type="button" data-h="redo" aria-label="Rehacer" title="Rehacer">${ICON.redo}</button></span>`;
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (!b || !state.hist) return; e.preventDefault(); state.hist[b.dataset.h](); });
 document.addEventListener("keydown", (e) => { if (!state.hist || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return; e.preventDefault(); e.shiftKey ? state.hist.redo() : state.hist.undo(); });
-const fmtBar = (cmds) => `<div class="fmt" role="toolbar" aria-label="Formato">${cmds.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}<small>${FMT_NAMES[c]}</small></button>`).join("")}</div>`;
+const FMT_MAIN = ["undo", "redo", "bold", "italic", "h2", "ul"];
+// one toolbar everywhere: the everyday buttons, and an arrow that opens the rest (link, photo, clear formatting)
+const fmtBar = (cmds) => { const main = cmds.filter((c) => FMT_MAIN.includes(c)), extra = cmds.filter((c) => !FMT_MAIN.includes(c)).concat(["clear"]);
+  return `<div class="fmtw"><div class="fmt" role="toolbar" aria-label="Formato">${main.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}</button>`).join("")}<button type="button" class="fmore" aria-expanded="false" aria-label="Más opciones" title="Más opciones">${ICON.more}</button></div>
+  <div class="fmt2" hidden>${extra.map((c) => `<button type="button" data-f="${c}">${ICON[c]}<span>${FMT_NAMES[c]}</span></button>`).join("")}</div></div>`; };
+document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fmore")) e.preventDefault(); });
+document.addEventListener("click", (e) => { const m = e.target.closest(".fmore"); if (m) { const w = m.closest(".fmtw"), x = w.querySelector(".fmt2"); x.hidden = !x.hidden; m.setAttribute("aria-expanded", !x.hidden); return; }
+  const f = e.target.closest(".fmt2 [data-f]"); if (f) setTimeout(() => { const x = f.closest(".fmt2"); if (x) { x.hidden = true; const m2 = x.parentNode.querySelector(".fmore"); if (m2) m2.setAttribute("aria-expanded", "false"); } }, 0); });
 // remembers where the cursor was in each editable box, so tapping a toolbar button on a phone doesn't lose it
 const lastSel = new WeakMap();
 document.addEventListener("selectionchange", () => { const sl = getSelection(); if (!sl.rangeCount) return; const n = sl.anchorNode; const box = n && (n.nodeType === 1 ? n : n.parentElement); const r = box && box.closest && box.closest(".rte"); if (r) { lastSel.set(r, sl.getRangeAt(0).cloneRange()); bindFmtState(r); } });
@@ -628,7 +648,8 @@ function wireFmt(bar, getBox, run){
 function applyFmt(c, r, onDone){
   const sl = getSelection();
   if ((c === "bold" || c === "italic" || c === "link") && sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
-  if (c === "bold" || c === "italic") document.execCommand(c);
+  if (c === "clear") { document.execCommand("removeFormat"); document.execCommand("unlink"); }
+  else if (c === "bold" || c === "italic") document.execCommand(c);
   else if (c === "h2") document.execCommand("formatBlock", false, /^h2$/i.test(document.queryCommandValue("formatBlock")) ? "<p>" : "<h2>");
   else if (c === "p") document.execCommand("formatBlock", false, "<p>");
   else if (c === "ul") document.execCommand("insertUnorderedList");
@@ -732,7 +753,7 @@ function pageEdit(file, name, opts = {}){
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
-    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["italic","bold","link"])}<div class="ib-row">${histBtns()}<button type="button" class="btn ghost small" data-save>Guardar cambios</button><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
+    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["undo","redo","bold","italic","link"])}<div class="ib-row"><button type="button" class="btn ghost small" data-save>Guardar cambios</button><button type="button" class="btn small" id="ibOk">Listo</button></div></div></div>
     <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><span class="lbl" id="shT">Editar</span><button type="button" class="btn small" id="shOk">Listo</button></div><div id="shBody"></div></div></div>`;
   const pe = view().querySelector(".pe");
   const setMode = (m) => { mode = m; pe.dataset.m = m; if (wide) return; pe.dataset.m = m; document.body.dataset.pm = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); if (m === "secs") { try { stopEdit(); } catch (e) {} scrollTo(0, 0); } paintSec(); };
@@ -755,7 +776,7 @@ function pageEdit(file, name, opts = {}){
   const hi = (el) => { if (!fdoc) return; fdoc.querySelectorAll(".adm-hi").forEach((x) => x.classList.remove("adm-hi")); if (el) el.classList.add("adm-hi"); };
   function scrollPrev(el){ if (!el) return; hi(el); el.scrollIntoView({block: "center", behavior: "smooth"}); }
 
-  const fieldHtml = (i) => `<div class="tf" data-i="${i}">${fmtBar(["italic","bold","link"])}<div class="rte" contenteditable="true" data-lang="${L}"></div></div>`;
+  const fieldHtml = (i) => `<div class="tf" data-i="${i}">${fmtBar(["undo","redo","bold","italic","link"])}<div class="rte" contenteditable="true" data-lang="${L}"></div></div>`;
   const photoHtml = (i) => { const im = d.images[i]; return `<div class="ph" data-i="${i}"><img src="${esc(siteImg(im.src))}" alt="" loading="lazy"><div><button class="btn ghost small" type="button" data-up>Cambiar foto</button>
       <label class="field" style="margin:10px 0 0"><span>Descripción (en inglés)</span><input class="inp" data-alt value="${esc(im.alt)}"></label></div></div>`; };
   function bindField(tf){
@@ -813,9 +834,10 @@ function pageEdit(file, name, opts = {}){
   function wireFmtFrame(){
     ibar.querySelectorAll("[data-f]").forEach((b) => {
       b.addEventListener("pointerdown", (e) => e.preventDefault()); b.addEventListener("touchstart", (e) => e.preventDefault(), {passive: false});
-      const go = (e) => { e.preventDefault(); if (!editing) return; const el = editing.el; const sl = fwin().getSelection();
+      const go = (e) => { e.preventDefault(); if (b.dataset.f === "undo" || b.dataset.f === "redo") { if (state.hist) state.hist[b.dataset.f](); return; } if (!editing) return; const el = editing.el; const sl = fwin().getSelection();
         el.focus(); if (fRange) { sl.removeAllRanges(); sl.addRange(fRange); }
         const c = b.dataset.f;
+        if (c === "clear") { fdoc.execCommand("removeFormat"); fdoc.execCommand("unlink"); el.dispatchEvent(new Event("input")); return; }
         if (sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
         if (c === "link") { const rg = sl.getRangeAt(0).cloneRange(); const u = prompt("Pega el enlace", "https://"); if (!u || u === "https://") return; el.focus(); sl.removeAllRanges(); sl.addRange(rg); fdoc.execCommand("createLink", false, /^(https?:|mailto:|tel:|#|\/)/.test(u) ? u : "https://" + u); }
         else fdoc.execCommand(c);
