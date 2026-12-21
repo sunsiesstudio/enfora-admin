@@ -605,7 +605,7 @@ function postEdit(file){
     <div class="field"><span>Texto</span>
       ${fmtBar(["undo","redo","bold","italic","h2","ul","link","img"])}
       <div class="rte big" id="rtBody" contenteditable="true"></div>
-      <p class="hint">Para negrita, cursiva, subrayado o enlace: selecciona las palabras y toca el botón.</p></div>
+      </div>
     ${!isNew ? '<button class="btn ghost small danger" id="del" type="button">Borrar artículo</button>' : ""}`;
     view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); journalList(); } };
     view().querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
