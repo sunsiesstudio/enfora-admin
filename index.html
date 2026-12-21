@@ -556,7 +556,7 @@ function postView(file){
           p[L].body = readBody(); mark(); } catch (er) { toast(errMsg(er), 6000); } return; }
       if (c === "clear") { fd.execCommand("removeFormat"); fd.execCommand("unlink"); onIn({target: active}); return; }
       if (c === "smaller" || c === "bigger" || c === "normal") { sizeIn(fd, fw, active, c); onIn({target: active}); return; }
-      if ((c === "bold" || c === "italic" || c === "link") && sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
+      if ((c === "bold" || c === "italic" || c === "underline" || c === "link") && sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
       if (c === "link") { const rg = sl.getRangeAt(0).cloneRange(); const u = prompt("Pega el enlace", "https://"); if (!u || u === "https://") return; active.focus(); sl.removeAllRanges(); sl.addRange(rg); fd.execCommand("createLink", false, /^(https?:|mailto:|tel:|#|\/)/.test(u) ? u : "https://" + u); }
       else if (c === "h2") fd.execCommand("formatBlock", false, /^h2$/i.test(fd.queryCommandValue("formatBlock")) ? "<p>" : "<h2>");
       else if (c === "ul") fd.execCommand("insertUnorderedList");
@@ -600,7 +600,7 @@ function postEdit(file){
     <div class="field"><span>Texto</span>
       ${fmtBar(["undo","redo","bold","italic","h2","ul","link","img"])}
       <div class="rte big" id="rtBody" contenteditable="true"></div>
-      <p class="hint">Escribe el texto; el formato lo pone el diseño de la web. Para un enlace, selecciona las palabras y toca el botón.</p></div>
+      <p class="hint">Para negrita, cursiva, subrayado o enlace: selecciona las palabras y toca el botón.</p></div>
     ${!isNew ? '<button class="btn ghost small danger" id="del" type="button">Borrar artículo</button>' : ""}`;
     view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); journalList(); } };
     view().querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
@@ -649,11 +649,12 @@ const ICON = {
   bigger: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="2" y="20" font-size="19" font-family="Georgia,serif" fill="currentColor">A</text><path d="M15 9h6M18 6v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   normal: '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="5" y="18" font-size="16" font-family="Georgia,serif" fill="currentColor">A</text></svg>',
   clear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12M12 5l-3 14M15 13l6 6M21 13l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  underline: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.7" fill="currentColor"/><path d="M5 17l5-5 3 3 2-2 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'
 };
 const EYE_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 const EYE_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.3 4.2M6.1 6.1C3.6 7.8 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.7-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-const FMT_NAMES = {smaller: "Más pequeño", bigger: "Más grande", normal: "Tamaño normal", clear: "Quitar formato", undo: "Deshacer", redo: "Rehacer", bold: "Negrita", italic: "Cursiva", h2: "Subtítulo", p: "Texto normal", ul: "Lista", link: "Enlace", img: "Foto"};
+const FMT_NAMES = {underline: "Subrayado", smaller: "Más pequeño", bigger: "Más grande", normal: "Tamaño normal", clear: "Quitar formato", undo: "Deshacer", redo: "Rehacer", bold: "Negrita", italic: "Cursiva", h2: "Subtítulo", p: "Texto normal", ul: "Lista", link: "Enlace", img: "Foto"};
 function makeHist(get, set){
   let stack = [get()], i = 0, t = null;
   const commit = () => { clearTimeout(t); t = null; const v = get(); if (v === stack[i]) return; stack = stack.slice(0, i + 1); stack.push(v); if (stack.length > 150) stack.shift(); i = stack.length - 1; paintHist(); };
@@ -668,13 +669,12 @@ function paintHist(){ const h = state.hist; const [u, r] = h ? h.can() : [false,
   document.querySelectorAll('[data-f="redo"],[data-h="redo"]').forEach((b) => b.disabled = !r); }
 const histBtns = () => `<span class="hbtns"><button type="button" data-h="undo" aria-label="Deshacer" title="Deshacer">${ICON.undo}</button><button type="button" data-h="redo" aria-label="Rehacer" title="Rehacer">${ICON.redo}</button></span>`;
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (!b || !state.hist) return; e.preventDefault(); state.hist[b.dataset.h](); });
-const noFormatKeys = (e) => { if ((e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)) e.preventDefault(); };
+const noFormatKeys = () => {};
 document.addEventListener("keydown", noFormatKeys, true);
 document.addEventListener("keydown", (e) => { if (!state.hist || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return; e.preventDefault(); e.shiftKey ? state.hist.redo() : state.hist.undo(); });
 const FMT_MAIN = ["undo", "redo", "bold", "italic", "h2", "ul"];
 // one toolbar everywhere: the everyday buttons, and an arrow that opens the rest (link, photo, clear formatting)
-const FMT_ALLOWED = ["undo", "redo", "link", "img"];
-const fmtBar = (cmds, tail = "") => { cmds = cmds.filter((c) => FMT_ALLOWED.includes(c)); const main = cmds, extra = [];
+const fmtBar = (cmds, tail = "") => { const main = ["undo", "redo", "bold", "italic", "underline", "link"].concat(cmds.includes("img") ? ["img"] : []), extra = [];
   return `<div class="fmtw"><div class="fmt" role="toolbar" aria-label="Formato">${main.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}</button>`).join("")}${extra.length ? `<button type="button" class="fmore" aria-expanded="false" aria-label="Más opciones" title="Más opciones">${ICON.more}</button>` : ""}${tail ? `<span class="fsp"></span>${tail}` : ""}</div>
   <div class="fmt2" hidden>${extra.map((c) => `<button type="button" data-f="${c}">${ICON[c]}<span>${FMT_NAMES[c]}</span></button>`).join("")}</div></div>`; };
 document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fmore")) e.preventDefault(); });
@@ -684,7 +684,7 @@ document.addEventListener("click", (e) => { const m = e.target.closest(".fmore")
 const lastSel = new WeakMap();
 document.addEventListener("selectionchange", () => { const sl = getSelection(); if (!sl.rangeCount) return; const n = sl.anchorNode; const box = n && (n.nodeType === 1 ? n : n.parentElement); const r = box && box.closest && box.closest(".rte"); if (r) { lastSel.set(r, sl.getRangeAt(0).cloneRange()); bindFmtState(r); } });
 function bindFmtState(r){ const bar = r.closest(".tf,.field") && r.closest(".tf,.field").querySelector(".fmt"); if (!bar) return;
-  bar.querySelectorAll("[data-f]").forEach((b) => { const c = b.dataset.f; let on = false; try { if (c === "bold" || c === "italic") on = document.queryCommandState(c); else if (c === "ul") on = document.queryCommandState("insertUnorderedList"); else if (c === "h2") on = /^h2$/i.test(document.queryCommandValue("formatBlock")); } catch (e) {} b.setAttribute("aria-pressed", on); }); }
+  bar.querySelectorAll("[data-f]").forEach((b) => { const c = b.dataset.f; let on = false; try { if (c === "bold" || c === "italic" || c === "underline") on = document.queryCommandState(c); else if (c === "ul") on = document.queryCommandState("insertUnorderedList"); else if (c === "h2") on = /^h2$/i.test(document.queryCommandValue("formatBlock")); } catch (e) {} b.setAttribute("aria-pressed", on); }); }
 function wireFmt(bar, getBox, run){
   bar.querySelectorAll("[data-f]").forEach((b) => {
     const go = (e) => { e.preventDefault(); if ((b.dataset.f === "undo" || b.dataset.f === "redo") && state.hist) { state.hist[b.dataset.f](); return; } const r = getBox(); if (!r) { toast("Toca primero el texto que quieras cambiar."); return; }
@@ -707,9 +707,9 @@ function sizeIn(doc, win, el, c){
 function applyFmt(c, r, onDone){
   if (c === "smaller" || c === "bigger" || c === "normal") { sizeIn(document, window, r, c); return; }
   const sl = getSelection();
-  if ((c === "bold" || c === "italic" || c === "link") && sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
+  if ((c === "bold" || c === "italic" || c === "underline" || c === "link") && sl.isCollapsed) { toast("Selecciona primero las palabras: mantén el dedo sobre ellas y arrastra."); return; }
   if (c === "clear") { document.execCommand("removeFormat"); document.execCommand("unlink"); }
-  else if (c === "bold" || c === "italic") document.execCommand(c);
+  else if (c === "bold" || c === "italic" || c === "underline") document.execCommand(c);
   else if (c === "h2") document.execCommand("formatBlock", false, /^h2$/i.test(document.queryCommandValue("formatBlock")) ? "<p>" : "<h2>");
   else if (c === "p") document.execCommand("formatBlock", false, "<p>");
   else if (c === "ul") document.execCommand("insertUnorderedList");
@@ -725,12 +725,13 @@ function cleanInline(html){
     if (t === "I" || t === "EM") { const e = document.createElement("em"); if (c.getAttribute("style") && t === "EM") e.setAttribute("style", c.getAttribute("style")); e.append(...c.childNodes); c.replaceWith(e); }
     else if (t === "A") { const a = document.createElement("a"); a.setAttribute("href", c.getAttribute("href") || "#"); ["class","target","rel"].forEach((k) => c.getAttribute(k) && a.setAttribute(k, c.getAttribute(k))); a.append(...c.childNodes); c.replaceWith(a); }
     else if (t === "B" || t === "STRONG") { const e = document.createElement("b"); e.append(...c.childNodes); c.replaceWith(e); }
+    else if (t === "U") { const e = document.createElement("u"); e.append(...c.childNodes); c.replaceWith(e); }
     else if (t === "BR") {}
     else if (t === "SPAN" && /font-size:\s*[\d.]+em/.test(c.getAttribute("style") || "")) { const e = document.createElement("span"); e.setAttribute("style", "font-size:" + c.style.fontSize); e.append(...c.childNodes); c.replaceWith(e); }
     else c.replaceWith(...c.childNodes);
   }); };
   walk(box);
-  return box.innerHTML.replace(/&nbsp;/g, " ").replace(/<\/(em|b)><\1>/g, "").replace(/<br>$/, "").trim();
+  return box.innerHTML.replace(/&nbsp;/g, " ").replace(/<\/(em|b|u)><\1>/g, "").replace(/<br>$/, "").trim();
 }
 function mdToHtml(md){
   const inl = (t) => esc(t).replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
@@ -911,7 +912,7 @@ function pageEdit(file, name, opts = {}){
     });
     $("#ibOk").onclick = stopEdit;
   }
-  function stateFrame(){ ibar.querySelectorAll("[data-f]").forEach((b) => { let on = false; try { if (b.dataset.f !== "link") on = fdoc.queryCommandState(b.dataset.f); } catch (e) {} b.setAttribute("aria-pressed", on); }); }
+  function stateFrame(){ ibar.querySelectorAll("[data-f]").forEach((b) => { let on = false; try { if (["bold", "italic", "underline"].includes(b.dataset.f)) on = fdoc.queryCommandState(b.dataset.f); } catch (e) {} b.setAttribute("aria-pressed", on); }); }
   function onTap(kind, i, el){
     if (kind === "t") { startEdit(i, el); return; }
     stopEdit(); hi(el);
