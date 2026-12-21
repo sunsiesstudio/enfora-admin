@@ -233,7 +233,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ph{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;margin:0 0 14px}
 .ph img{width:96px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--line)}
 @media(min-width:900px){.pe.both{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.pe.both .pv{position:sticky;top:120px}.pe.both .pv iframe{height:calc(100vh - 200px)}}
-.fmtw .fmt button{flex:0 0 38px;min-height:0;padding:0;flex-direction:row;border-left:0}.fmtw .fmt button small{display:none}.fmtw .fmt .ibsave{flex:none}</style>
+.fmtw .fmt button{flex:0 0 38px;min-height:0;padding:0;flex-direction:row;border-left:0}.fmtw .fmt button small{display:none}.fmtw .fmt .ibsave{flex:none}.ibar{top:0;bottom:auto!important;border-top:0;border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.12);padding:8px var(--pad)!important}body.pfull.p1row .ibar{top:53px}body.pfull:not(.p1row) .ibar{top:99px}</style>
 </head>
 <body>
 
@@ -480,7 +480,7 @@ function postView(file){
   $("#del").onclick = async () => { if (!confirm("¿Borrar este artículo? No se puede deshacer desde aquí.")) return;
     try { await api({action: "delete", path: file.path, sha}); clean(); toast("Artículo borrado. Desaparece de la web en unos minutos."); JFILES = JFILES.filter((f) => f !== file); journalView(); } catch (e) { toast(errMsg(e), 6000); } };
   const ibar = $("#ibar");
-  const placeBar = () => { const vv = window.visualViewport; ibar.style.bottom = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px" : "0px"; };
+  const placeBar = () => {};
   if (window.visualViewport) { visualViewport.addEventListener("resize", placeBar); visualViewport.addEventListener("scroll", placeBar); }
   let fd = null, fw = null, h1 = null, dek = null, body = null, hero = null, active = null, fRange = null;
   const prepBody = () => {
@@ -645,7 +645,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-h]
 document.addEventListener("keydown", (e) => { if (!state.hist || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return; e.preventDefault(); e.shiftKey ? state.hist.redo() : state.hist.undo(); });
 const FMT_MAIN = ["undo", "redo", "bold", "italic", "h2", "ul"];
 // one toolbar everywhere: the everyday buttons, and an arrow that opens the rest (link, photo, clear formatting)
-const fmtBar = (cmds, tail = "") => { const main = cmds.filter((c) => FMT_MAIN.includes(c)), extra = cmds.filter((c) => !FMT_MAIN.includes(c)).concat(["smaller", "bigger", "normal", "clear"]);
+const fmtBar = (cmds, tail = "") => { const main = cmds.filter((c) => FMT_MAIN.includes(c)), extra = cmds.filter((c) => !FMT_MAIN.includes(c)).concat(["smaller", "bigger", "normal"]);
   return `<div class="fmtw"><div class="fmt" role="toolbar" aria-label="Formato">${main.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}</button>`).join("")}<button type="button" class="fmore" aria-expanded="false" aria-label="Más opciones" title="Más opciones">${ICON.more}</button>${tail ? `<span class="fsp"></span>${tail}` : ""}</div>
   <div class="fmt2" hidden>${extra.map((c) => `<button type="button" data-f="${c}">${ICON[c]}<span>${FMT_NAMES[c]}</span></button>`).join("")}</div></div>`; };
 document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fmore")) e.preventDefault(); });
@@ -850,7 +850,7 @@ function pageEdit(file, name, opts = {}){
   // ---- editing on top of the page ----
   let editing = null, passClick = false, repaintPens = () => {}; const ibar = $("#ibar");
   const fwin = () => frame.contentWindow;
-  const placeBar = () => { const vv = window.visualViewport; ibar.style.bottom = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px" : "0px"; };
+  const placeBar = () => {};
   if (window.visualViewport) { visualViewport.addEventListener("resize", placeBar); visualViewport.addEventListener("scroll", placeBar); }
   function stopEdit(){
     if (!editing) return; const {el} = editing; el.removeAttribute("contenteditable"); el.classList.remove("adm-ed"); editing = null; ibar.hidden = true; hi(null); repaintPens();
