@@ -335,7 +335,7 @@ const RAW = "https://raw.githubusercontent.com/sunsiesstudio/enfora-studio/main/
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const CATS = {ai:"IA", booking:"Reserva", brand:"Marca", case:"Caso (hotel concepto)", geo:"GEO", spas:"Spas", studio:"Estudio", weddings:"Bodas"};
-const LANGS = [["es","Castellano"],["en","English"],["ca","Català"]];
+const LANGS = [];
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 function toast(t, ms = 3200){const el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,ms)}
@@ -441,7 +441,7 @@ async function uploadPhoto(file, hint){
 /* ---------- Journal: see the journal as on the web, tap an article, edit it on the page ---------- */
 let JFILES = null;
 const curLang = () => store.get("enfora-admin-plang") || "es";
-const langBtns = (L) => `<div class="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k, t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>`;
+const langBtns = (L) => `<div class="lsw" role="group" aria-label="Idioma">${[["es","ES"],["ca","CAT"],["en","EN"]].map(([k, t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>`;
 const siteUrl = (L, path) => SITE + (L === "en" ? "" : L + "/") + path;
 function frameShell(L, row2){
   const wide = matchMedia("(min-width:900px)").matches;
@@ -844,7 +844,7 @@ function pageEdit(file, name, opts = {}){
   let mode = "prev"; if (!Array.isArray(d.hidden)) d.hidden = [];
   let secs = [], cur = -1;
   if (!wide) document.body.classList.add("pfull", "p1row");
-  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname"></b></button><span class="sp"></span><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>${actBtns()}</div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
+  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname"></b></button><span class="sp"></span><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["ca","CAT"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>${actBtns()}</div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["ca","CAT"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
