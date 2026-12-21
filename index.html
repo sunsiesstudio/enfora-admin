@@ -537,7 +537,7 @@ function pageEdit(file, name){
   const urlFor = (l) => SITE + (l === "en" ? "" : l + "/") + d.file;
   let pageUrl = urlFor(L);
   const wide = matchMedia("(min-width:900px)").matches;
-  let mode = "secs"; if (!Array.isArray(d.hidden)) d.hidden = [];
+  let mode = "prev"; if (!Array.isArray(d.hidden)) d.hidden = [];
   let secs = [], cur = -1;
   if (!wide) document.body.classList.add("pfull");
   view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><nav class="ptabs" aria-label="Páginas"></nav><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><div class="pr2"><button type="button" class="plist" id="plist" aria-label="Secciones"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="snav" data-d="-1" aria-label="Sección anterior">‹</button><span id="ptS">Secciones</span><button type="button" class="snav" data-d="1" aria-label="Sección siguiente">›</button>${histBtns()}</div></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
@@ -549,9 +549,9 @@ function pageEdit(file, name){
   const pe = view().querySelector(".pe");
   const setMode = (m) => { mode = m; if (wide) return; pe.dataset.m = m; document.body.dataset.pm = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); if (m === "secs") { try { stopEdit(); } catch (e) {} scrollTo(0, 0); } paintSec(); };
   view().querySelectorAll("#pm button").forEach((b) => b.onclick = () => setMode(b.dataset.m)); setMode(mode);
-  const pl = $("#plist"); if (pl) pl.onclick = () => setMode("secs");
+  const pl = $("#plist"); if (pl) pl.onclick = () => setMode(mode === "secs" ? "prev" : "secs");
   view().querySelectorAll(".snav").forEach((b) => b.onclick = () => { if (!secs.length) return; goSec(Math.max(0, Math.min(secs.length - 1, (cur < 0 ? 0 : cur) + +b.dataset.d))); });
-  function paintSec(){ const t = $("#ptS"); if (!t) return; t.textContent = mode === "secs" ? "Toca una sección para editarla" : (secs[cur] ? secs[cur].title : name);
+  function paintSec(){ const t = $("#ptS"); if (!t) return; t.textContent = mode === "secs" ? "Secciones de " + name : (secs[cur] ? secs[cur].title : name);
     view().querySelectorAll(".snav").forEach((b) => b.hidden = mode === "secs"); }
   const SEL = "section,header,footer,nav,aside";
   const fBox = (g) => g && g.bi != null && fdoc ? fdoc.querySelectorAll(SEL)[g.bi] : null;
