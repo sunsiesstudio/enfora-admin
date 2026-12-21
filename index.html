@@ -105,10 +105,14 @@ input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;text-
 .tools button[aria-pressed=true]{background:var(--deep);color:var(--cream);border-color:var(--deep)}
 .pe{display:grid;gap:20px}
 .pv{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
-.pv iframe{display:block;width:100%;height:48vh;border:0;background:#fff}
-.pv .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--taupe)}
-.pv .bar button{background:none;border:0;color:var(--wine);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:4px 0}
-.pv.min iframe{display:none}
+.pv iframe{display:block;width:100%;height:calc(100dvh - 250px);min-height:420px;border:0;background:#fff}
+.pvh{margin:0;padding:10px 14px;background:var(--paper);border-top:1px solid var(--line);font-size:11px;letter-spacing:.08em;color:var(--taupe)}
+.pe[data-m=secs] .pv{display:none}.pe[data-m=prev] #secs{display:none}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
+.sh-in{width:100%;max-height:72dvh;overflow:auto;background:var(--cream);border-radius:20px 20px 0 0;padding:14px var(--pad) calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.18)}
+.sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sh-top .btn{min-height:38px;padding:0 18px}
+.ph.flash,.tf.flash .rte{border-color:var(--wine);box-shadow:0 0 0 3px rgba(104,30,48,.15)}
 .sec{background:var(--paper);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
 .sec>button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;padding:16px;cursor:pointer;text-align:left}
 .sec>button b{font:400 20px/1.2 var(--serif);color:var(--deep);font-weight:400}
@@ -120,10 +124,9 @@ input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;text-
 .tf .lab button{background:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font:italic 14px Georgia,serif;color:var(--wine);cursor:pointer;text-transform:none;letter-spacing:0}
 .tf .more{background:none;border:0;color:var(--wine);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:8px 0 0}
 .tf .others .lab{margin-top:10px}
-.tf.flash .rte{border-color:var(--wine);box-shadow:0 0 0 3px rgba(104,30,48,.15)}
 .ph{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;margin:0 0 14px}
 .ph img{width:96px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--line)}
-@media(min-width:900px){.pe{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.pv{position:sticky;top:120px}.pv iframe{height:calc(100vh - 170px)}}
+@media(min-width:900px){.pe.both{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.pe.both .pv{position:sticky;top:120px}.pe.both .pv iframe{height:calc(100vh - 200px)}}
 </style>
 </head>
 <body>
@@ -414,113 +417,127 @@ function pageEdit(file, name){
   const d = structuredClone(file.json); let sha = file.sha;
   const mark = () => setDirty(async () => { const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha; });
   const pageUrl = SITE + "es/" + (d.file === "index.html" ? "index.html" : d.file);
+  const wide = matchMedia("(min-width:900px)").matches;
+  let mode = store.get("enfora-admin-pmode") || "secs";
   view().innerHTML = `<button class="back" type="button">← Páginas</button>
     <div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><a class="btn ghost small" target="_blank" rel="noopener" href="${pageUrl}">Abrir en la web</a></div>
-    <div class="pe"><div class="pv"><div class="bar"><span>Vista previa · toca un texto para editarlo</span><button type="button" id="pvT">Ocultar</button></div><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe></div>
-    <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>`;
+    ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Por secciones</button><button type="button" data-m="prev">Sobre la página</button></div>`}
+    <div class="pe ${wide ? "both" : ""}"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto o una foto para cambiarlo.</p></div>
+    <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
+    <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><span class="lbl" id="shT">Editar</span><button type="button" class="btn small" id="shOk">Listo</button></div><div id="shBody"></div></div></div>`;
+  const pe = view().querySelector(".pe");
+  const setMode = (m) => { mode = m; store.set("enfora-admin-pmode", m); if (wide) return; pe.dataset.m = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); };
+  view().querySelectorAll("#pm button").forEach((b) => b.onclick = () => setMode(b.dataset.m)); setMode(mode);
   view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); pagesList(); } };
-  $("#pvT").onclick = () => { const v = view().querySelector(".pv"); v.classList.toggle("min"); $("#pvT").textContent = v.classList.contains("min") ? "Mostrar" : "Ocultar"; };
   const frame = $("#pvF"); let fdoc = null;
   const SPECIAL = {header: "Menú", nav: "Menú", footer: "Pie de página"};
+  const fEl = (sel) => { try { return fdoc && fdoc.querySelector(sel); } catch (e) { return null; } };
+  const hi = (el) => { if (!fdoc) return; fdoc.querySelectorAll(".adm-hi").forEach((x) => x.classList.remove("adm-hi")); if (el) el.classList.add("adm-hi"); };
+  function scrollPrev(el){ if (!el) return; hi(el); el.scrollIntoView({block: "center", behavior: "smooth"}); }
+
+  const fieldHtml = (i) => `<div class="tf" data-i="${i}"><div class="lab"><span>Castellano</span><button type="button" data-em>cursiva</button></div>
+      <div class="rte" contenteditable="true" data-lang="es"></div>
+      <button class="more" type="button">Inglés y catalán</button>
+      <div class="others" hidden><div class="lab"><span>English</span></div><div class="rte" contenteditable="true" data-lang="en"></div>
+      <div class="lab"><span>Català</span></div><div class="rte" contenteditable="true" data-lang="ca"></div></div></div>`;
+  const photoHtml = (i) => { const im = d.images[i]; return `<div class="ph" data-i="${i}"><img src="${esc(siteImg(im.src))}" alt="" loading="lazy"><div><button class="btn ghost small" type="button" data-up>Cambiar foto</button>
+      <label class="field" style="margin:10px 0 0"><span>Descripción (en inglés)</span><input class="inp" data-alt value="${esc(im.alt)}"></label></div></div>`; };
+  function bindField(tf){
+    const i = +tf.dataset.i, t = d.texts[i];
+    tf.querySelectorAll(".rte").forEach((r) => {
+      r.innerHTML = t[r.dataset.lang] || "";
+      r.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); document.execCommand("insertLineBreak"); } });
+      r.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\s*\n\s*/g, " ")); });
+      r.addEventListener("input", () => { t[r.dataset.lang] = cleanInline(r.innerHTML); mark();
+        // keep every copy of this field (list + sheet) and the preview in step
+        document.querySelectorAll(`.tf[data-i="${i}"] .rte[data-lang="${r.dataset.lang}"]`).forEach((o) => { if (o !== r) o.innerHTML = t[r.dataset.lang]; });
+        if (r.dataset.lang === "es") { const el = fEl(`[data-k="${t.key}"]`); if (el) el.innerHTML = t.es; } });
+    });
+    const em = tf.querySelector("[data-em]"); em.addEventListener("mousedown", (e) => e.preventDefault()); em.addEventListener("touchstart", (e) => e.preventDefault(), {passive: false});
+    const doEm = () => { const a = document.activeElement; if (a && a.classList.contains("rte") && tf.contains(a) && !getSelection().isCollapsed) { document.execCommand("italic"); a.dispatchEvent(new Event("input")); } else toast("Selecciona primero las palabras que quieras en cursiva."); };
+    em.onclick = doEm; em.addEventListener("touchend", (e) => { e.preventDefault(); doEm(); });
+    tf.querySelector(".more").onclick = (e) => { const o = tf.querySelector(".others"); o.hidden = !o.hidden; e.target.textContent = o.hidden ? "Inglés y catalán" : "Ocultar inglés y catalán"; };
+  }
+  function bindPhoto(c){
+    const i = +c.dataset.i;
+    c.querySelector("[data-alt]").addEventListener("input", (e) => { d.images[i].alt = e.target.value; mark(); });
+    c.querySelector("[data-up]").onclick = async () => { const f = await pickPhoto(); if (!f) return;
+      try { const r = await uploadPhoto(f, name); d.images[i].src = r.path; document.querySelectorAll(`.ph[data-i="${i}"] img`).forEach((im) => im.src = r.preview);
+        const el = fEl(`img[data-ci="${d.images[i].id}"]`); if (el) { el.removeAttribute("srcset"); el.src = r.preview; } mark(); } catch (e) { toast(errMsg(e), 6000); } };
+  }
+  // bottom sheet: edit what was tapped on the page
+  const sheet = $("#sheet");
+  const closeSheet = () => { sheet.hidden = true; $("#shBody").innerHTML = ""; hi(null); };
+  $("#shOk").onclick = closeSheet;
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
+  function openSheet(kind, i){
+    $("#shT").textContent = kind === "t" ? "Editar texto" : "Cambiar foto";
+    $("#shBody").innerHTML = kind === "t" ? fieldHtml(i) : photoHtml(i);
+    const el = $("#shBody").firstElementChild; kind === "t" ? bindField(el) : bindPhoto(el);
+    sheet.hidden = false;
+    if (kind === "t") { const r = el.querySelector(".rte"); r.focus(); const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }
+  }
+  function onTap(kind, i, el){
+    hi(el);
+    if (wide) { // desktop: jump to the field in the list beside the page
+      const box = view().querySelector(kind === "t" ? `#secs .tf[data-i="${i}"]` : `#secs .ph[data-i="${i}"]`); if (!box) return;
+      box.closest(".sec").classList.add("open"); box.scrollIntoView({block: "center", behavior: "smooth"});
+      box.classList.add("flash"); setTimeout(() => box.classList.remove("flash"), 1600);
+      const r = box.querySelector(".rte"); if (r) setTimeout(() => r.focus({preventScroll: true}), 350);
+    } else openSheet(kind, i);
+  }
+
   (async () => {
     let html = "";
     try { html = await (await fetch(pageUrl, {cache: "no-store"})).text(); } catch (e) {}
-    const groups = []; const byId = {}; const where = {}; const whereImg = {};
+    const groups = [], byId = {}, where = {}, whereImg = {};
     if (html) {
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      let n = 0;
+      const doc = new DOMParser().parseFromString(html, "text/html"); let n = 0;
       doc.querySelectorAll("[data-k],img[data-ci]").forEach((el) => {
-        const box = el.closest("section,header,footer,nav,aside,main > div") || null;
-        let gid = "otros";
-        if (box) { if (!box.dataset.gid) box.dataset.gid = "g" + (++n); gid = box.dataset.gid; }
+        const box = el.closest("section,header,footer,nav,aside");
+        if (!box) return;
+        if (!box.dataset.gid) box.dataset.gid = "g" + (++n);
+        const gid = box.dataset.gid;
         if (!byId[gid]) {
-          let title = "";
-          if (box) { const tag = box.tagName.toLowerCase(); title = SPECIAL[tag] || "";
-            if (!title && box.id === "five") title = "Los cinco momentos"; if (!title) { const h = box.querySelector("h1,h2,h3"); title = h ? h.textContent.replace(/\s+/g, " ").trim() : (box.getAttribute("aria-label") || ""); } }
-          byId[gid] = {id: gid, title: title || "Otros textos", texts: [], imgs: [], sel: box && box.id ? "#" + box.id : null};
-          if (gid !== "otros") groups.push(byId[gid]); else delete byId[gid];
+          const tag = box.tagName.toLowerCase(); let title = SPECIAL[tag] || "";
+          if (!title && box.id === "five") title = "Los cinco momentos";
+          if (!title) { const h = box.querySelector("h1,h2,h3"); title = h ? h.textContent.replace(/\s+/g, " ").trim() : (box.getAttribute("aria-label") || ""); }
+          byId[gid] = {title: title || "Portada", texts: [], imgs: []}; groups.push(byId[gid]);
         }
         if (el.dataset.k && where[el.dataset.k] == null) where[el.dataset.k] = gid;
         if (el.dataset.ci && whereImg[el.dataset.ci] == null) whereImg[el.dataset.ci] = gid;
       });
-      if (groups.length) groups[0].title = groups[0].title || "Portada";
-      // preview: same document, scripts kept, cookie banner off, links disabled
       html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, '<head><base href="' + pageUrl + '">');
-      html = html.replace(/<\/head>/i, '<style>#ec{display:none!important}[data-k]{cursor:pointer;transition:outline-color .2s;outline:1px dashed transparent;outline-offset:3px}[data-k]:hover{outline-color:#A64C54}.adm-hi{outline:2px solid #681E30!important;outline-offset:4px;background:rgba(239,183,174,.25)}.rv,.reveal{opacity:1!important;transform:none!important}</style></head>');
+      html = html.replace(/<\/head>/i, '<style>#ec{display:none!important}[data-k],img[data-ci]{cursor:pointer}.adm-hi{outline:2px solid #EFB7AE!important;outline-offset:4px;border-radius:2px}.rv,.reveal{opacity:1!important;transform:none!important}</style></head>');
       frame.addEventListener("load", () => {
         try { fdoc = frame.contentDocument; } catch (e) { fdoc = null; }
         if (!fdoc) return;
         fdoc.addEventListener("click", (e) => {
-          const k = e.target.closest("[data-k]"); const im = e.target.closest("img[data-ci]");
-          if (k || im || e.target.closest("a,button")) { e.preventDefault(); e.stopPropagation(); }
-          if (k) focusText(k.dataset.k); else if (im) focusImg(im.dataset.ci);
+          const k = e.target.closest("[data-k]"), im = e.target.closest("img[data-ci]"), pic = !k && !im && e.target.closest("picture,figure") && e.target.closest("picture,figure").querySelector("img[data-ci]");
+          if (k || im || pic || e.target.closest("a,button,label")) { e.preventDefault(); e.stopPropagation(); }
+          if (k) { const i = d.texts.findIndex((t) => t.key === k.dataset.k); if (i >= 0) onTap("t", i, k); }
+          else if (im || pic) { const x = im || pic; const i = d.images.findIndex((m) => m.id === x.dataset.ci); if (i >= 0) onTap("p", i, x); }
         }, true);
         fdoc.addEventListener("submit", (e) => e.preventDefault(), true);
       });
       frame.srcdoc = html;
-    } else {
-      view().querySelector(".pv").innerHTML = '<p class="empty">No se ha podido cargar la vista previa.</p>';
-    }
-    const other = {id: "otros", title: "Otros textos", texts: [], imgs: []};
-    d.texts.forEach((t, i) => { const g = byId[where[t.key]] || other; g.texts.push(i); });
-    d.images.forEach((im, i) => { const g = byId[whereImg[im.id]] || other; g.imgs.push(i); });
+    } else view().querySelector(".pv").innerHTML = '<p class="empty">No se ha podido cargar la vista previa.</p>';
+    const other = {title: "Otros textos", texts: [], imgs: []};
+    d.texts.forEach((t, i) => (byId[where[t.key]] || other).texts.push(i));
+    d.images.forEach((m, i) => (byId[whereImg[m.id]] || other).imgs.push(i));
     const list = groups.filter((g) => g.texts.length || g.imgs.length);
     if (other.texts.length || other.imgs.length) list.push(other);
-    renderSecs(list);
-  })();
-
-  const fEl = (sel) => { try { return fdoc && fdoc.querySelector(sel); } catch (e) { return null; } };
-  function scrollPrev(el){ if (!el) return; fdoc.querySelectorAll(".adm-hi").forEach((x) => x.classList.remove("adm-hi")); el.classList.add("adm-hi"); el.scrollIntoView({block: "center", behavior: "smooth"}); }
-  function focusText(k){
-    const i = d.texts.findIndex((t) => t.key === k); if (i < 0) return;
-    const tf = view().querySelector(`.tf[data-i="${i}"]`); if (!tf) return;
-    const sec = tf.closest(".sec"); sec.classList.add("open");
-    tf.scrollIntoView({block: "center", behavior: "smooth"}); tf.classList.add("flash"); setTimeout(() => tf.classList.remove("flash"), 1600);
-    const r = tf.querySelector(".rte"); setTimeout(() => r.focus({preventScroll: true}), 350);
-  }
-  function focusImg(id){
-    const i = d.images.findIndex((x) => x.id === id); const c = view().querySelector(`.ph[data-i="${i}"]`); if (!c) return;
-    c.closest(".sec").classList.add("open"); c.scrollIntoView({block: "center", behavior: "smooth"});
-  }
-  function renderSecs(list){
-    const field = (i) => { const t = d.texts[i];
-      return `<div class="tf" data-i="${i}"><div class="lab"><span>Castellano</span><button type="button" data-em title="Cursiva">cursiva</button></div>
-        <div class="rte" contenteditable="true" data-lang="es"></div>
-        <button class="more" type="button">Inglés y catalán</button>
-        <div class="others" hidden><div class="lab"><span>English</span></div><div class="rte" contenteditable="true" data-lang="en"></div>
-        <div class="lab"><span>Català</span></div><div class="rte" contenteditable="true" data-lang="ca"></div></div></div>`; };
-    const photo = (i) => { const im = d.images[i];
-      return `<div class="ph" data-i="${i}"><img src="${esc(siteImg(im.src))}" alt="" loading="lazy"><div><button class="btn ghost small" type="button" data-up>Cambiar foto</button>
-        <label class="field" style="margin:10px 0 0"><span>Descripción (en inglés)</span><input class="inp" data-alt value="${esc(im.alt)}"></label></div></div>`; };
     $("#secs").innerHTML = list.map((g, n) => `<div class="sec" data-g="${n}"><button type="button"><span><b>${esc(g.title.length > 60 ? g.title.slice(0, 58) + "…" : g.title)}</b><small>${g.texts.length} texto${g.texts.length === 1 ? "" : "s"}${g.imgs.length ? " · " + g.imgs.length + " foto" + (g.imgs.length === 1 ? "" : "s") : ""}</small></span><i>+</i></button>
-      <div class="in">${g.imgs.map(photo).join("")}${g.texts.map(field).join("")}</div></div>`).join("");
+      <div class="in">${g.imgs.map(photoHtml).join("")}${g.texts.map(fieldHtml).join("")}</div></div>`).join("");
     $("#secs").querySelectorAll(".sec").forEach((sec) => {
       const g = list[+sec.dataset.g];
       sec.querySelector(":scope>button").onclick = () => { const open = sec.classList.toggle("open");
-        if (open && fdoc) { const first = g.texts.length ? fEl(`[data-k="${d.texts[g.texts[0]].key}"]`) : g.imgs.length ? fEl(`img[data-ci="${d.images[g.imgs[0]].id}"]`) : null; scrollPrev(first && (first.closest("section,header,footer,nav") || first)); } };
+        if (open && wide && fdoc) { const first = g.texts.length ? fEl(`[data-k="${d.texts[g.texts[0]].key}"]`) : g.imgs.length ? fEl(`img[data-ci="${d.images[g.imgs[0]].id}"]`) : null; scrollPrev(first && (first.closest("section,header,footer,nav") || first)); } };
     });
-    $("#secs").querySelectorAll(".tf").forEach((tf) => {
-      const i = +tf.dataset.i, t = d.texts[i];
-      tf.querySelectorAll(".rte").forEach((r) => {
-        r.innerHTML = t[r.dataset.lang] || "";
-        r.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); document.execCommand("insertLineBreak"); } });
-        r.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\s*\n\s*/g, " ")); });
-        r.addEventListener("focus", () => { const el = fEl(`[data-k="${t.key}"]`); if (el) scrollPrev(el); });
-        r.addEventListener("input", () => { t[r.dataset.lang] = cleanInline(r.innerHTML); mark();
-          if (r.dataset.lang === "es") { const el = fEl(`[data-k="${t.key}"]`); if (el) el.innerHTML = t.es; } });
-      });
-      const em = tf.querySelector("[data-em]"); em.addEventListener("mousedown", (e) => e.preventDefault());
-      em.onclick = () => { const a = document.activeElement; if (a && a.classList.contains("rte") && tf.contains(a)) { document.execCommand("italic"); a.dispatchEvent(new Event("input")); } else toast("Selecciona primero las palabras que quieras en cursiva."); };
-      tf.querySelector(".more").onclick = (e) => { const o = tf.querySelector(".others"); o.hidden = !o.hidden; e.target.textContent = o.hidden ? "Inglés y catalán" : "Ocultar inglés y catalán"; };
-    });
-    $("#secs").querySelectorAll(".ph").forEach((c) => {
-      const i = +c.dataset.i;
-      c.querySelector("[data-alt]").addEventListener("input", (e) => { d.images[i].alt = e.target.value; mark(); });
-      c.querySelector("[data-up]").onclick = async () => { const f = await pickPhoto(); if (!f) return;
-        try { const r = await uploadPhoto(f, name); d.images[i].src = r.path; c.querySelector("img").src = r.preview; const el = fEl(`img[data-ci="${d.images[i].id}"]`); if (el) { el.removeAttribute("srcset"); el.src = r.preview; } mark(); } catch (e) { toast(errMsg(e), 6000); } };
-    });
-    c0: { const f = $("#secs .sec"); if (f) f.classList.add("open"); }
-  }
+    $("#secs").querySelectorAll(".tf").forEach(bindField);
+    $("#secs").querySelectorAll(".ph").forEach(bindPhoto);
+    if (wide) $("#secs").querySelectorAll(".tf .rte").forEach((r) => r.addEventListener("focus", () => { const el = fEl(`[data-k="${d.texts[+r.closest(".tf").dataset.i].key}"]`); if (el) scrollPrev(el); }));
+  })();
 }
 
 /* ---------- Brand ---------- */
