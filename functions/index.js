@@ -47,7 +47,8 @@ const enc = (p) => p.split("/").map(encodeURIComponent).join("/");
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
 
-exports.admin = onCall({region: "europe-west1", secrets: [GITHUB_TOKEN], cors: ["https://admin.enforastudio.com", /localhost/], maxInstances: 2}, async (req) => {
+// runs as the Firebase service account: Google Analytics only accepts *.iam.gserviceaccount.com accounts as readers
+exports.admin = onCall({region: "europe-west1", serviceAccount: "firebase-adminsdk-fbsvc@enfora-admin-ce4f3.iam.gserviceaccount.com", secrets: [GITHUB_TOKEN], cors: ["https://admin.enforastudio.com", /localhost/], maxInstances: 2}, async (req) => {
   const email = (req.auth && req.auth.token && req.auth.token.email || "").toLowerCase();
   const allowed = ALLOWED.value().toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
   if (!email || !req.auth.token.email_verified || !allowed.includes(email)) {

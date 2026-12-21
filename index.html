@@ -1051,7 +1051,7 @@ async function statsView(days){
     if (/conectar Google Analytics|PERMISSION|permission|disabled|has not been used|not been enabled/i.test(String(e && e.message))) {
       view().innerHTML = `<div class="setup"><h3>Conecta Google Analytics</h3><p>Tres pasos, solo una vez:</p><ol>
         <li>Activa la API: abre <a href="https://console.cloud.google.com/apis/library/analyticsdata.googleapis.com?project=enfora-admin-ce4f3" target="_blank" rel="noopener">Google Analytics Data API</a> y pulsa <b>Enable</b>.</li>
-        <li>En <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics</a> → Administrar → <b>Gestión de acceso a la propiedad</b> → + → añade este email con rol <b>Lector</b>:<br><code>564466391324-compute@developer.gserviceaccount.com</code></li>
+        <li>En <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics</a> → Administrar → <b>Gestión de acceso a la propiedad</b> → + → añade este email con rol <b>Lector</b>:<br><code>firebase-adminsdk-fbsvc@enfora-admin-ce4f3.iam.gserviceaccount.com</code></li>
         <li>En Administrar → <b>Detalles de la propiedad</b>, copia el <b>ID de la propiedad</b> (un número) y pásamelo por el chat.</li></ol>
         <p class="hint">Detalle técnico: ${esc(m)}</p><button class="btn small" id="retry" type="button">Reintentar</button></div>`;
       $("#retry").onclick = () => statsView(days); return;
