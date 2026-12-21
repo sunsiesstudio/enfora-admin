@@ -273,7 +273,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ph{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;margin:0 0 14px}
 .ph img{width:96px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--line)}
 @media(min-width:900px){.pe.both{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.pe.both .pv{position:sticky;top:120px}.pe.both .pv iframe{height:calc(100vh - 200px)}}
-.fmtw .fmt button{flex:0 0 38px;min-height:0;padding:0;flex-direction:row;border-left:0}.fmtw .fmt button small{display:none}.fmtw .fmt .ibsave{flex:none}.ibar{top:0;bottom:auto!important;border-top:0;border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.12);padding:8px var(--pad)!important}body.pfull.p1row .ibar{top:53px}body.pfull:not(.p1row) .ibar{top:99px}.fmtw .fmt .ibsave:not(.dirty){display:none!important}</style>
+.fmtw .fmt button{flex:0 0 38px;min-height:0;padding:0;flex-direction:row;border-left:0}.fmtw .fmt button small{display:none}.fmtw .fmt .ibsave{flex:none}.ibar{top:0;bottom:auto!important;border-top:0;border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.12);padding:8px var(--pad)!important}body.pfull.p1row .ibar{top:53px}body.pfull:not(.p1row) .ibar{top:99px}.fmtw .fmt .ibsave:not(.dirty){display:none!important}.fmtw .fmt{gap:0;padding:3px}.fmtw .fmt button{flex:0 0 34px!important;width:34px;height:36px}.fmtw .fmt .ibsave{flex:none!important;width:auto;height:32px;padding:0 12px;font-size:10px;margin-left:auto}@media(max-width:360px){.fmtw .fmt button{flex-basis:30px!important;width:30px}}</style>
 </head>
 <body>
 
@@ -504,7 +504,7 @@ function postView(file){
   let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
   const url = siteUrl(L, "blog/" + p.slug + ".html");
   view().innerHTML = frameShell(L, `<button class="plist" id="pBack" type="button" aria-label="Volver al Journal">←</button><span id="ptS">${esc(p[L] && p[L].title || p.slug)}</span><button class="plist" id="pSet" type="button" aria-label="Ajustes del artículo">${GEAR}</button>${histBtns()}`) + `
-    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["undo","redo","bold","italic","h2","ul","link","img"], `<button type="button" class="ibsave" data-save>Guardar cambios</button><button type="button" id="ibOk" hidden></button>`)}</div></div>
+    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["undo","redo","bold","italic","h2","ul","link","img"], `<button type="button" class="ibsave" data-save>Guardar</button><button type="button" id="ibOk" hidden></button>`)}</div></div>
     <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><span class="lbl">Ajustes del artículo</span><button type="button" class="btn small" id="shOk">Listo</button></div>
       <label class="field"><span>Fecha</span><input class="inp" type="date" data-k="date" value="${esc(p.date)}"></label>
       <label class="field"><span>Categoría</span><select class="inp" data-k="cat">${Object.entries(CATS).map(([v, t]) => `<option value="${v}" ${p.cat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
@@ -848,7 +848,7 @@ function pageEdit(file, name, opts = {}){
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
-    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["undo","redo","bold","italic","link"], `<button type="button" class="ibsave" data-save>Guardar cambios</button><button type="button" id="ibOk" hidden></button>`)}</div></div>
+    <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["undo","redo","bold","italic","link"], `<button type="button" class="ibsave" data-save>Guardar</button><button type="button" id="ibOk" hidden></button>`)}</div></div>
     <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><b class="sht" id="shT">Editar</b><button type="button" class="ibok" id="shOk" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="shBody"></div></div></div>`;
   const pe = view().querySelector(".pe");
   const setMode = (m) => { mode = m; pe.dataset.m = m; if (wide) return; pe.dataset.m = m; document.body.dataset.pm = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); if (m === "secs") { try { stopEdit(); } catch (e) {} scrollTo(0, 0); } paintSec(); };
