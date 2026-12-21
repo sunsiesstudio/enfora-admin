@@ -165,6 +165,20 @@ body.pfull .pe[data-m=prev] .pv{top:99px}
 body.pfull.p1row main{padding-top:68px}body.pfull.p1row .pe[data-m=prev] .pv{top:53px}
 .pr1 .plist{margin-right:2px}
 .btn[data-save].dirty{background:var(--rose);border-color:var(--rose);color:#fff}
+.mbtn{display:inline-flex;align-items:center;gap:10px;background:none;border:0;padding:6px 4px;color:var(--deep);cursor:pointer;min-width:0}
+.mbtn svg{flex:none;color:var(--wine)}
+.mbtn b{font:400 22px/1 var(--serif);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-right:auto;opacity:.9}
+@media(max-width:560px){.hlogo{display:none}}
+.pr1 .sp{flex:1}
+.drawer{position:fixed;inset:0;z-index:40;background:rgba(46,31,26,.35);display:flex}
+.dr-in{width:min(320px,84vw);height:100%;background:var(--cream);display:flex;flex-direction:column;padding:18px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:12px 0 40px rgba(0,0,0,.18)}
+.dr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.dr-top img{height:30px}
+.dr-x{border:0;background:none;font-size:30px;line-height:1;color:var(--wine);cursor:pointer;width:40px;height:40px}
+.dr-nav{display:flex;flex-direction:column;gap:4px}
+.dr-nav button{text-align:left;background:none;border:0;padding:12px 14px;border-radius:12px;font:400 30px/1.1 var(--serif);color:var(--deep);cursor:pointer}
+.dr-nav button[aria-current=true]{background:var(--paper);color:var(--wine)}
+.dr-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dr-foot small{flex-basis:100%;color:var(--taupe);font-size:11px;margin-top:6px}
 .ibar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
 .ib-in{max-width:720px;margin:0 auto}.ibar .fmt{margin:0 0 8px}.ib-row{display:flex;gap:8px;justify-content:space-between}.ib-row .btn{min-height:40px;padding:0 16px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
@@ -213,12 +227,16 @@ body.pfull.p1row main{padding-top:68px}body.pfull.p1row .pe[data-m=prev] .pv{top
 <section id="app" hidden>
   <header class="top">
     <div class="row">
-      <img src="https://enforastudio.com/img/logo.svg" alt="Enfora Studio">
-      <div class="who"><span id="whoEmail"></span><a class="act" data-web href="https://enforastudio.com/es/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ver web</span></a><button class="act out" data-logout type="button" aria-label="Salir"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Salir</span></button></div>
+      <button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname">Home</b></button>
+      <img class="hlogo" src="https://enforastudio.com/img/logo.svg" alt="Enfora Studio">
+      <div class="who"><a class="act" data-web href="https://enforastudio.com/es/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ver web</span></a></div>
     </div>
-    <nav class="tabs" aria-label="Secciones">
-    </nav>
   </header>
+  <div class="drawer" id="drawer" hidden><div class="dr-in" role="dialog" aria-label="Menú">
+    <div class="dr-top"><img src="https://enforastudio.com/img/logo.svg" alt="Enfora Studio"><button class="dr-x" type="button" data-close aria-label="Cerrar">×</button></div>
+    <nav class="dr-nav" aria-label="Secciones"></nav>
+    <div class="dr-foot"><a class="act" href="https://enforastudio.com/es/" target="_blank" rel="noopener">Ver la web</a><button class="act out" data-logout type="button">Salir</button><small id="whoEmail"></small></div>
+  </div></div>
   <main id="view"></main>
   <div class="savebar" id="savebar" hidden><div class="in"><span class="sv-l"><span class="hbtns"><button type="button" data-h="undo" aria-label="Deshacer" title="Deshacer"></button><button type="button" data-h="redo" aria-label="Rehacer" title="Rehacer"></button></span><span id="saveMsg">Tienes cambios sin guardar.</span></span><button class="btn" id="saveBtn" type="button">Guardar cambios</button></div></div>
 </section>
@@ -283,7 +301,7 @@ if (isSignInWithEmailLink(auth, location.href)) {
 }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-logout]") && leaveOk()) { clean(); signOut(auth); } });
 const ICON_EXT = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ICON_OUT = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const actBtns = () => `<a class="act ic" data-web href="https://enforastudio.com/es/" target="_blank" rel="noopener" aria-label="Ver la web">${ICON_EXT}</a><button class="act ic out" data-logout type="button" aria-label="Salir">${ICON_OUT}</button>`;
+const actBtns = () => `<a class="act ic" data-web href="https://enforastudio.com/es/" target="_blank" rel="noopener" aria-label="Ver la web">${ICON_EXT}</a>`;
 
 onAuthStateChanged(auth, async (user) => {
   $("#login").hidden = !!user; $("#app").hidden = !user;
@@ -315,8 +333,10 @@ function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
 const TABS = () => [["p:index", "Home"], ["journal", "Journal"], ["brand", "Brand"]];
-function paintTabs(){ document.querySelectorAll("nav.tabs,.ptabs").forEach((n) => { n.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-pressed="${t === state.tab}">${l}</button>`).join("");
-  const on = n.querySelector('[aria-pressed="true"]'); if (on) n.scrollLeft = Math.max(0, on.getBoundingClientRect().left - n.getBoundingClientRect().left + n.scrollLeft - 16); }); }
+function paintTabs(){ const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
+  const dn = $(".dr-nav"); if (dn) dn.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}</button>`).join(""); }
+document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
+  if (e.target.closest("[data-close]") || e.target.id === "drawer" || e.target.closest("[data-tab]")) $("#drawer").hidden = true; });
 function show(tab){
   if (tab === "pages") tab = "p:index";
   state.tab = tab; document.body.classList.remove("pfull", "p1row"); paintTabs();
@@ -359,7 +379,7 @@ const siteUrl = (L, path) => SITE + (L === "en" ? "" : L + "/") + path;
 function frameShell(L, row2){
   const wide = matchMedia("(min-width:900px)").matches;
   document.body.classList.toggle("pfull", !wide);
-  return `${wide ? `<div class="head jhead"><div class="jrow">${row2}</div>${langBtns(L)}</div>` : `<div class="ptop"><div class="pr1"><nav class="ptabs" aria-label="Páginas"></nav>${langBtns(L)}${actBtns()}</div><div class="pr2">${row2}</div></div>`}
+  return `${wide ? `<div class="head jhead"><div class="jrow">${row2}</div>${langBtns(L)}</div>` : `<div class="ptop"><div class="pr1"><button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname"></b></button><span class="sp"></span>${langBtns(L)}${actBtns()}</div><div class="pr2">${row2}</div></div>`}
     <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe></div></div>`;
 }
 const FRAME_CSS = "#ec{display:none!important}.rv,.reveal{opacity:1!important;transform:none!important}";
@@ -686,7 +706,7 @@ function pageEdit(file, name, opts = {}){
   let mode = "prev"; if (!Array.isArray(d.hidden)) d.hidden = [];
   let secs = [], cur = -1;
   if (!wide) document.body.classList.add("pfull", "p1row");
-  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><nav class="ptabs" aria-label="Páginas"></nav><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>${actBtns()}</div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
+  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname"></b></button><span class="sp"></span><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>${actBtns()}</div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
