@@ -122,7 +122,7 @@ body.pfull main{padding-top:64px}
 body.pfull #view>.back,body.pfull #view>.head,body.pfull #pm{display:none}
 body.pfull .ptop{display:flex;position:fixed;top:0;left:0;right:0;z-index:22;height:56px;align-items:center;gap:8px;padding:0 10px;padding-top:env(safe-area-inset-top);background:var(--cream);border-bottom:1px solid var(--line)}
 .ptop b{flex:1;min-width:0;font:400 19px/1 var(--serif);color:var(--deep);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.jhead{align-items:center}.jrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.jrow #ptS{font:400 26px/1.1 var(--serif);color:var(--deep)}
+.jhead{align-items:center}.jtop{margin-bottom:18px}.jrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.jrow #ptS{font:400 26px/1.1 var(--serif);color:var(--deep)}
 .pr2 .btn.small{min-height:34px;padding:0 14px;font-size:10px}
 .ptabs{flex:1;min-width:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ptabs::-webkit-scrollbar{display:none}
 .ptabs button{flex:none;background:none;border:0;padding:8px 11px;border-radius:999px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--taupe);cursor:pointer;white-space:nowrap}
@@ -402,7 +402,7 @@ async function journalList(){
 function journalView(){
   document.body.classList.remove("pfull", "p1row");
   const today = new Date().toISOString().slice(0, 10);
-  view().innerHTML = `<div class="head"><div><span class="lbl">Journal</span><h2>Artículos <em>y casos.</em></h2></div><button class="btn" id="newPost" type="button">Nuevo artículo</button></div>
+  view().innerHTML = `<div class="head jtop"><button class="btn" id="newPost" type="button">+ Nuevo artículo</button></div>
   <div class="list">${JFILES.map((f, i) => `<button class="item" type="button" data-i="${i}"><img src="${esc(imgUrl(f.json.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.json.es && f.json.es.title || f.json.slug)}</b><small>${esc(f.json.date)} · ${esc(CATS[f.json.cat] || f.json.cat || "")}</small></span>${f.json.draft ? '<span class="tag">Borrador</span>' : ((f.json.date || "") > today ? '<span class="tag">Programado</span>' : "")}</button>`).join("")}</div>`;
   view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => postEdit(JFILES[+b.dataset.i])));
   $("#newPost").addEventListener("click", () => postEdit(null));
@@ -931,7 +931,7 @@ async function brandEdit(){
   let r; try { r = await api({action: "read", path: "content/theme.json"}); } catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
   const t = JSON.parse(r.text); let sha = r.sha;
   const mark = () => setDirty(async () => { const w = await api({action: "write", path: "content/theme.json", sha, content: JSON.stringify(t), message: "Admin: edita la marca"}); sha = w.sha; });
-  view().innerHTML = `<div class="head"><div><span class="lbl">Marca</span><h2>Colores <em>y letras.</em></h2></div></div>
+  view().innerHTML = `
   <p class="hint" style="margin:-8px 0 20px">Cambian en toda la web. Cuidado con el contraste: el texto tiene que seguir leyéndose bien.</p>
   <div class="colors">${Object.entries(t.colors).map(([k, v]) => `<div class="card"><input type="color" data-c="${k}" value="${esc(v)}"><div><b style="font:400 18px var(--serif);color:var(--deep)">${COLOR_NAMES[k] || k}</b><br><input class="inp" style="padding:6px 10px;margin-top:4px;width:110px" data-h="${k}" value="${esc(v)}"></div></div>`).join("")}</div>
   <div class="grid2" style="margin-top:24px">${Object.entries(t.fonts).map(([k, v]) => `<label class="field"><span>${k === "serif" ? "Títulos" : "Texto"}</span><input class="inp" data-f="${k}" value="${esc(v)}"></label>`).join("")}</div>`;
