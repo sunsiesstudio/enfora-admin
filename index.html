@@ -531,7 +531,7 @@ function postView(file){
     [h1, dek, body].forEach((x) => x.setAttribute("contenteditable", "true"));
     fd.addEventListener("focusin", (e) => { const t = e.target.closest("h1,.dek,.body"); if (t) { active = t; ibar.hidden = false; placeBar(); ibar.querySelectorAll('[data-f="h2"],[data-f="ul"],[data-f="img"]').forEach((b) => b.disabled = t !== body); } });
     fd.addEventListener("input", onIn);
-    fd.addEventListener("keydown", (e) => { if (e.key === "Enter" && active && active !== body) { e.preventDefault(); } });
+    fd.addEventListener("keydown", noFormatKeys, true); fd.addEventListener("keydown", (e) => { if (e.key === "Enter" && active && active !== body) { e.preventDefault(); } });
     fd.addEventListener("paste", (e) => { if (!active) return; e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain");
       if (active === body) fd.execCommand("insertHTML", false, t.split(/\n\s*\n/).map((x) => "<p>" + esc(x).replace(/\n/g, "<br>") + "</p>").join("")); else fd.execCommand("insertText", false, t.replace(/\s*\n\s*/g, " ")); }, true);
     fd.addEventListener("click", (e) => { const a = e.target.closest("a"); if (a) e.preventDefault();
@@ -600,7 +600,7 @@ function postEdit(file){
     <div class="field"><span>Texto</span>
       ${fmtBar(["undo","redo","bold","italic","h2","ul","link","img"])}
       <div class="rte big" id="rtBody" contenteditable="true"></div>
-      <p class="hint">Escribe como en un documento. Para negrita, cursiva o enlace: selecciona las palabras y toca el botón.</p></div>
+      <p class="hint">Escribe el texto; el formato lo pone el diseño de la web. Para un enlace, selecciona las palabras y toca el botón.</p></div>
     ${!isNew ? '<button class="btn ghost small danger" id="del" type="button">Borrar artículo</button>' : ""}`;
     view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); journalList(); } };
     view().querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
@@ -668,11 +668,14 @@ function paintHist(){ const h = state.hist; const [u, r] = h ? h.can() : [false,
   document.querySelectorAll('[data-f="redo"],[data-h="redo"]').forEach((b) => b.disabled = !r); }
 const histBtns = () => `<span class="hbtns"><button type="button" data-h="undo" aria-label="Deshacer" title="Deshacer">${ICON.undo}</button><button type="button" data-h="redo" aria-label="Rehacer" title="Rehacer">${ICON.redo}</button></span>`;
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-h]"); if (!b || !state.hist) return; e.preventDefault(); state.hist[b.dataset.h](); });
+const noFormatKeys = (e) => { if ((e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)) e.preventDefault(); };
+document.addEventListener("keydown", noFormatKeys, true);
 document.addEventListener("keydown", (e) => { if (!state.hist || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return; e.preventDefault(); e.shiftKey ? state.hist.redo() : state.hist.undo(); });
 const FMT_MAIN = ["undo", "redo", "bold", "italic", "h2", "ul"];
 // one toolbar everywhere: the everyday buttons, and an arrow that opens the rest (link, photo, clear formatting)
-const fmtBar = (cmds, tail = "") => { const main = cmds.filter((c) => FMT_MAIN.includes(c)), extra = cmds.filter((c) => !FMT_MAIN.includes(c));
-  return `<div class="fmtw"><div class="fmt" role="toolbar" aria-label="Formato">${main.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}</button>`).join("")}<button type="button" class="fmore" aria-expanded="false" aria-label="Más opciones" title="Más opciones">${ICON.more}</button>${tail ? `<span class="fsp"></span>${tail}` : ""}</div>
+const FMT_ALLOWED = ["undo", "redo", "link", "img"];
+const fmtBar = (cmds, tail = "") => { cmds = cmds.filter((c) => FMT_ALLOWED.includes(c)); const main = cmds, extra = [];
+  return `<div class="fmtw"><div class="fmt" role="toolbar" aria-label="Formato">${main.map((c) => `<button type="button" data-f="${c}" aria-label="${FMT_NAMES[c]}" title="${FMT_NAMES[c]}">${ICON[c]}</button>`).join("")}${extra.length ? `<button type="button" class="fmore" aria-expanded="false" aria-label="Más opciones" title="Más opciones">${ICON.more}</button>` : ""}${tail ? `<span class="fsp"></span>${tail}` : ""}</div>
   <div class="fmt2" hidden>${extra.map((c) => `<button type="button" data-f="${c}">${ICON[c]}<span>${FMT_NAMES[c]}</span></button>`).join("")}</div></div>`; };
 document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fmore")) e.preventDefault(); });
 document.addEventListener("click", (e) => { const m = e.target.closest(".fmore"); if (m) { const w = m.closest(".fmtw"), x = w.querySelector(".fmt2"); x.hidden = !x.hidden; m.setAttribute("aria-expanded", !x.hidden); return; }
@@ -966,7 +969,7 @@ function pageEdit(file, name, opts = {}){
         }, true);
         fdoc.addEventListener("input", (e) => { if (!editing || !editing.el.contains(e.target)) return; const t = d.texts[editing.i]; t[L] = cleanInline(editing.el.innerHTML); mark(); fdoc.querySelectorAll(`[data-k="${t.key}"]`).forEach((x) => { if (x !== editing.el) x.innerHTML = t[L]; });
           document.querySelectorAll(`.tf[data-i="${editing.i}"] .rte[data-lang="${L}"]`).forEach((o) => o.innerHTML = t[L]); });
-        fdoc.addEventListener("keydown", (e) => { if (editing && e.key === "Enter") { e.preventDefault(); fdoc.execCommand("insertLineBreak"); } });
+        fdoc.addEventListener("keydown", noFormatKeys, true); fdoc.addEventListener("keydown", (e) => { if (editing && e.key === "Enter") { e.preventDefault(); fdoc.execCommand("insertLineBreak"); } });
         fdoc.addEventListener("paste", (e) => { if (!editing) return; e.preventDefault(); fdoc.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\s*\n\s*/g, " ")); }, true);
         fdoc.addEventListener("selectionchange", () => { if (!editing) return; const sl = fwin().getSelection(); if (sl.rangeCount && editing.el.contains(sl.anchorNode)) { fRange = sl.getRangeAt(0).cloneRange(); stateFrame(); } });
         fdoc.addEventListener("submit", (e) => e.preventDefault(), true);
