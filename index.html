@@ -89,6 +89,41 @@ input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;text-
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 @media(max-width:560px){.who span{display:none}.item{grid-template-columns:56px 1fr}.item img{width:56px;height:44px}.item .tag{grid-column:2;justify-self:start}}
+
+/* visual editors */
+.rte{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;outline:none;font:300 16px/1.7 Georgia,"Times New Roman",serif;color:var(--ink);min-height:46px;overflow-wrap:anywhere}
+.rte:focus{border-color:var(--wine)}
+.rte em,.rte i{font-style:italic;color:var(--rose)}
+.rte.big{min-height:380px;padding:18px 18px 28px}
+.rte.big p{margin:0 0 1em}.rte.big h2{font:400 26px/1.15 var(--serif);color:var(--deep);margin:1.2em 0 .5em}.rte.big h3{font:400 21px/1.2 var(--serif);color:var(--deep);margin:1em 0 .4em}
+.rte.big ul,.rte.big ol{margin:0 0 1em;padding-left:1.3em}.rte.big li{margin:.25em 0}.rte.big b,.rte.big strong{font-weight:600;color:var(--wine)}
+.rte.big a,.rte a{color:var(--wine);text-decoration:underline}
+.rte.big figure{margin:1.4em 0;border:1px dashed var(--line);border-radius:10px;padding:8px;background:var(--cream)}.rte.big figure img{width:100%;height:auto;border-radius:6px;display:block}
+.rte.big figcaption{font:400 12px/1.5 var(--sans);color:var(--taupe);margin-top:8px;outline:none;min-height:1.4em}
+.rte.big figcaption:empty::before{content:"Pie de foto (opcional)";opacity:.6}
+.rte.big .blk{display:block;border:1px dashed var(--line);border-radius:10px;padding:10px;margin:1.2em 0;font:400 11px/1.4 var(--sans);color:var(--taupe);background:var(--cream)}
+.tools button[aria-pressed=true]{background:var(--deep);color:var(--cream);border-color:var(--deep)}
+.pe{display:grid;gap:20px}
+.pv{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
+.pv iframe{display:block;width:100%;height:48vh;border:0;background:#fff}
+.pv .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--taupe)}
+.pv .bar button{background:none;border:0;color:var(--wine);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:4px 0}
+.pv.min iframe{display:none}
+.sec{background:var(--paper);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.sec>button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;padding:16px;cursor:pointer;text-align:left}
+.sec>button b{font:400 20px/1.2 var(--serif);color:var(--deep);font-weight:400}
+.sec>button small{display:block;color:var(--taupe);font-size:11px;letter-spacing:.06em;margin-top:2px}
+.sec>button i{font-style:normal;color:var(--wine);font-size:18px;transition:transform .2s}
+.sec.open>button i{transform:rotate(45deg)}
+.sec .in{display:none;padding:0 16px 16px}.sec.open .in{display:block}
+.tf{margin:0 0 16px}.tf .lab{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--taupe);margin-bottom:6px}
+.tf .lab button{background:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font:italic 14px Georgia,serif;color:var(--wine);cursor:pointer;text-transform:none;letter-spacing:0}
+.tf .more{background:none;border:0;color:var(--wine);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:8px 0 0}
+.tf .others .lab{margin-top:10px}
+.tf.flash .rte{border-color:var(--wine);box-shadow:0 0 0 3px rgba(104,30,48,.15)}
+.ph{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;margin:0 0 14px}
+.ph img{width:96px;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--line)}
+@media(min-width:900px){.pe{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.pv{position:sticky;top:120px}.pv iframe{height:calc(100vh - 170px)}}
 </style>
 </head>
 <body>
@@ -276,25 +311,88 @@ function postEdit(file){
     <label class="field"><span>Título</span><input class="inp" data-l2="title" value="${esc(L.title)}"></label>
     <label class="field"><span>Entradilla</span><textarea class="inp" data-l2="dek" rows="3">${esc(L.dek)}</textarea></label>
     <div class="field"><span>Texto</span>
-      <div class="tools"><button type="button" data-t="**|**" title="Negrita"><b>B</b></button><button type="button" data-t="*|*" title="Cursiva"><em>I</em></button><button type="button" data-t="\n\n## |\n\n" title="Subtítulo">H2</button><button type="button" data-t="\n- |" title="Lista">• Lista</button><button type="button" data-t="[|](https://)" title="Enlace">Enlace</button><button type="button" id="inImg" title="Foto">Foto</button></div>
-      <textarea class="inp body" data-l2="body">${esc(L.body)}</textarea>
-      <p class="hint">Puedes escribir en texto normal: una línea en blanco separa párrafos, ## pone un subtítulo y **así** va en negrita.</p></div>
+      <div class="tools" id="rtTools"><button type="button" data-c="bold" title="Negrita"><b>B</b></button><button type="button" data-c="italic" title="Cursiva"><em>I</em></button><button type="button" data-c="h2" title="Subtítulo">Subtítulo</button><button type="button" data-c="p" title="Párrafo">Párrafo</button><button type="button" data-c="ul" title="Lista">• Lista</button><button type="button" data-c="link" title="Enlace">Enlace</button><button type="button" id="inImg" title="Foto">Foto</button></div>
+      <div class="rte big" id="rtBody" contenteditable="true"></div>
+      <p class="hint">Escribe como en un documento. Selecciona texto para ponerlo en negrita, cursiva o enlace.</p></div>
     ${!isNew ? '<button class="btn ghost small danger" id="del" type="button">Borrar artículo</button>' : ""}`;
     view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); journalList(); } };
     view().querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
     view().querySelectorAll("[data-l2]").forEach((el) => el.addEventListener("input", () => { p[lang][el.dataset.l2] = el.value; mark(); }));
     view().querySelectorAll(".langs button").forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
-    const body = view().querySelector("textarea.body");
-    const insert = (txt) => { const [a, z = ""] = txt.split("|"); const s = body.selectionStart, e = body.selectionEnd, sel = body.value.slice(s, e);
-      body.value = body.value.slice(0, s) + a + sel + z + body.value.slice(e); body.focus(); body.selectionStart = body.selectionEnd = s + a.length + sel.length; body.dispatchEvent(new Event("input")); };
-    view().querySelectorAll(".tools [data-t]").forEach((b) => b.onclick = () => insert(b.dataset.t.replace(/\\n/g, "\n")));
-    $("#inImg").onclick = async () => { const f = await pickPhoto(); if (!f) return; try { const r = await uploadPhoto(f, p.slug); insert(`\n\n![${p[lang].title}](/${r.path})|\n\n`); } catch (e) { toast(errMsg(e), 6000); } };
+    const rt = $("#rtBody"); bodyToEditor(L.body, rt);
+    let savedRange = null;
+    const keep = () => { const sel = getSelection(); if (sel.rangeCount && rt.contains(sel.anchorNode)) savedRange = sel.getRangeAt(0).cloneRange(); };
+    const restore = () => { rt.focus(); if (savedRange) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(savedRange); } };
+    const sync = () => { p[lang].body = editorToBody(rt); mark(); };
+    rt.addEventListener("input", sync); document.onselectionchange = keep;
+    rt.addEventListener("paste", (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertHTML", false, t.split(/\n\s*\n/).map((x) => "<p>" + esc(x).replace(/\n/g, "<br>") + "</p>").join("")); });
+    view().querySelectorAll("#rtTools [data-c]").forEach((b) => { b.addEventListener("mousedown", (e) => e.preventDefault()); b.onclick = () => {
+      restore(); const c = b.dataset.c;
+      if (c === "bold" || c === "italic") document.execCommand(c);
+      else if (c === "h2") document.execCommand("formatBlock", false, "<h2>");
+      else if (c === "p") document.execCommand("formatBlock", false, "<p>");
+      else if (c === "ul") document.execCommand("insertUnorderedList");
+      else if (c === "link") { const u = prompt("Pega el enlace (https://…)", "https://"); if (u && u !== "https://") { restore(); document.execCommand("createLink", false, u); } }
+      sync(); }; });
+    $("#inImg").addEventListener("mousedown", (e) => e.preventDefault());
+    $("#inImg").onclick = async () => { const f = await pickPhoto(); if (!f) return; try { const r = await uploadPhoto(f, p.slug);
+      restore(); document.execCommand("insertHTML", false, '<figure class="in" contenteditable="false"><img src="' + esc(r.preview) + '" data-os="../' + esc(r.path) + '" alt="' + esc(p[lang].title) + '"><figcaption contenteditable="true"></figcaption></figure><p><br></p>'); sync(); } catch (e) { toast(errMsg(e), 6000); } };
     $("#covBtn").onclick = async () => { const f = await pickPhoto(); if (!f) return; try { const r = await uploadPhoto(f, p.slug || "portada"); p.img = r.path.replace(/^img\//, ""); cover = r.preview; $("#cov").src = cover; $("#cov").style.visibility = ""; mark(); } catch (e) { toast(errMsg(e), 6000); } };
     const del = $("#del");
     if (del) del.onclick = async () => { if (!confirm("¿Borrar este artículo? No se puede deshacer desde aquí.")) return;
       try { await api({action: "delete", path: file.path, sha}); clean(); toast("Artículo borrado."); journalList(); } catch (e) { toast(errMsg(e), 6000); } };
   };
   render();
+}
+
+
+/* ---------- visual editing helpers ---------- */
+function cleanInline(html){
+  const box = document.createElement("div"); box.innerHTML = html;
+  const walk = (n) => { [...n.childNodes].forEach((c) => {
+    if (c.nodeType !== 1) return; walk(c);
+    const t = c.tagName;
+    if (t === "I" || t === "EM") { const e = document.createElement("em"); if (c.getAttribute("style") && t === "EM") e.setAttribute("style", c.getAttribute("style")); e.append(...c.childNodes); c.replaceWith(e); }
+    else if (t === "A") { const a = document.createElement("a"); a.setAttribute("href", c.getAttribute("href") || "#"); ["class","target","rel"].forEach((k) => c.getAttribute(k) && a.setAttribute(k, c.getAttribute(k))); a.append(...c.childNodes); c.replaceWith(a); }
+    else if (t === "BR") {}
+    else c.replaceWith(...c.childNodes);
+  }); };
+  walk(box);
+  return box.innerHTML.replace(/&nbsp;/g, " ").replace(/<br>$/, "").trim();
+}
+function mdToHtml(md){
+  const inl = (t) => esc(t).replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>').replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  return md.trim().split(/\n\s*\n/).map((b) => {
+    b = b.trim();
+    if (/^###\s/.test(b)) return "<h3>" + inl(b.slice(4)) + "</h3>";
+    if (/^##\s/.test(b)) return "<h2>" + inl(b.slice(3)) + "</h2>";
+    if (/^[-*]\s/.test(b)) return "<ul>" + b.split(/\n/).map((l) => "<li>" + inl(l.replace(/^[-*]\s+/, "")) + "</li>").join("") + "</ul>";
+    if (/^!\[/.test(b)) { const m = b.match(/^!\[([^\]]*)\]\(([^)]+)\)/); return '<figure class="in"><img src="' + esc(m[2]) + '" alt="' + esc(m[1]) + '"><figcaption></figcaption></figure>'; }
+    return "<p>" + inl(b).replace(/\n/g, "<br>") + "</p>";
+  }).join("\n");
+}
+const bodyImgShow = (src) => { if (!src) return src; if (/^https?:/.test(src)) return src; const r = src.replace(/^(\.\.\/)+/, "").replace(/^\//, ""); return (r.startsWith("img/uploads/") ? RAW : SITE) + r; };
+function bodyToEditor(html, el){
+  if (html && !/^\s*</.test(html)) html = mdToHtml(html);
+  el.innerHTML = html || "<p><br></p>";
+  el.querySelectorAll("img").forEach((im) => { im.dataset.os = im.getAttribute("src") || ""; if (im.hasAttribute("srcset")) { im.dataset.oss = im.getAttribute("srcset"); im.removeAttribute("srcset"); } im.src = bodyImgShow(im.dataset.os); });
+  el.querySelectorAll("figure,div[class],.pal,.stage,table").forEach((b) => { if (b.closest("[contenteditable=false]") && b.closest("[contenteditable=false]") !== b) return; b.setAttribute("contenteditable", "false"); });
+  el.querySelectorAll("figure figcaption").forEach((f) => f.setAttribute("contenteditable", "true"));
+  el.querySelectorAll("[contenteditable=false]:not(figure)").forEach((b) => b.classList.add("blk-x"));
+}
+function editorToBody(el){
+  const box = el.cloneNode(true);
+  box.querySelectorAll("[contenteditable]").forEach((n) => n.removeAttribute("contenteditable"));
+  box.querySelectorAll(".blk-x").forEach((n) => { n.classList.remove("blk-x"); if (!n.className) n.removeAttribute("class"); });
+  box.querySelectorAll("img").forEach((im) => { if (im.dataset.os != null) im.setAttribute("src", im.dataset.os); if (im.dataset.oss) im.setAttribute("srcset", im.dataset.oss); delete im.dataset.os; delete im.dataset.oss; });
+  const ren = (n, tag) => { const e = document.createElement(tag); [...n.attributes].forEach((a) => a.name !== "style" && e.setAttribute(a.name, a.value)); e.append(...n.childNodes); n.replaceWith(e); return e; };
+  box.querySelectorAll("i").forEach((n) => ren(n, "em")); box.querySelectorAll("strong").forEach((n) => ren(n, "b"));
+  box.querySelectorAll("span:not([class]),font").forEach((n) => n.replaceWith(...n.childNodes));
+  box.querySelectorAll("div:not([class])").forEach((n) => ren(n, "p"));
+  box.querySelectorAll("p,h2,h3,li,b,em,ul,ol").forEach((n) => n.removeAttribute("style"));
+  [...box.childNodes].forEach((n) => { if (n.nodeType === 3 && n.textContent.trim()) { const p = document.createElement("p"); n.replaceWith(p); p.append(n); } else if (n.nodeType === 1 && n.tagName === "BR") n.remove(); });
+  box.querySelectorAll("p").forEach((n) => { if (!n.textContent.trim() && !n.querySelector("img")) n.remove(); });
+  return box.innerHTML.replace(/&nbsp;/g, " ").replace(/<\/(p|h2|h3|ul|ol|figure)>\s*/g, "</$1>\n").trim();
 }
 
 /* ---------- Pages ---------- */
@@ -313,35 +411,116 @@ async function pagesList(){
 }
 function siteImg(src){ src = (src || "").replace(/^\//, ""); return (src.startsWith("img/uploads/") ? RAW : SITE) + src; }
 function pageEdit(file, name){
-  const d = structuredClone(file.json); let sha = file.sha, q = "", tab = "texts";
+  const d = structuredClone(file.json); let sha = file.sha;
   const mark = () => setDirty(async () => { const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha; });
-  const preview = d.file === "index.html" ? SITE + "es/" : SITE + "es/" + d.file;
-  const render = () => {
-    const texts = d.texts.map((t, i) => [t, i]).filter(([t]) => !q || [t.es, t.en, t.ca].join(" ").toLowerCase().includes(q));
-    view().innerHTML = `<button class="back" type="button">← Páginas</button>
-    <div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><a class="btn ghost small" target="_blank" rel="noopener" href="${preview}">Ver la página</a></div>
-    <div class="langs"><button type="button" data-v="texts" aria-pressed="${tab === "texts"}">Textos</button><button type="button" data-v="images" aria-pressed="${tab === "images"}">Fotos</button></div>
-    ${tab === "texts" ? `<input class="inp search" type="search" placeholder="Buscar un texto…" value="${esc(q)}">
-      <p class="hint" style="margin:-8px 0 16px">&lt;em&gt;…&lt;/em&gt; pone la cursiva y &lt;br&gt; un salto de línea.</p>
-      ${texts.map(([t, i]) => `<div class="card" data-i="${i}"><label class="field" style="margin:0"><span>Castellano</span><textarea class="inp" data-lang="es" rows="2">${esc(t.es)}</textarea></label>
-        <div class="others" hidden><label class="field" style="margin:12px 0 0"><span>English</span><textarea class="inp" data-lang="en" rows="2">${esc(t.en)}</textarea></label>
-        <label class="field" style="margin:12px 0 0"><span>Català</span><textarea class="inp" data-lang="ca" rows="2">${esc(t.ca)}</textarea></label></div>
-        <button class="more" type="button">Inglés y catalán</button></div>`).join("") || '<p class="empty">Ningún texto coincide.</p>'}`
-    : `<div class="imgs">${d.images.map((im, i) => `<div class="card" data-i="${i}"><img src="${esc(siteImg(im.src))}" alt="" loading="lazy"><button class="btn ghost small" type="button" data-up>Cambiar foto</button><label class="field" style="margin:12px 0 0"><span>Descripción (en inglés)</span><input class="inp" data-alt value="${esc(im.alt)}"></label></div>`).join("")}</div>`}`;
-    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); pagesList(); } };
-    view().querySelectorAll(".langs button").forEach((b) => b.onclick = () => { tab = b.dataset.v; render(); });
-    const s = view().querySelector(".search");
-    if (s) s.addEventListener("input", () => { q = s.value.toLowerCase(); const pos = s.selectionStart; render(); const n = view().querySelector(".search"); n.focus(); n.selectionStart = n.selectionEnd = pos; });
-    view().querySelectorAll(".card[data-i]").forEach((c) => {
-      const i = +c.dataset.i;
-      c.querySelectorAll("textarea[data-lang]").forEach((ta) => { const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; }; fit(); ta.addEventListener("input", () => { d.texts[i][ta.dataset.lang] = ta.value; fit(); mark(); }); });
-      const more = c.querySelector(".more"); if (more) more.onclick = () => { const o = c.querySelector(".others"); o.hidden = !o.hidden; more.textContent = o.hidden ? "Inglés y catalán" : "Ocultar"; o.querySelectorAll("textarea").forEach((t) => t.dispatchEvent(new Event("input"))); };
-      const alt = c.querySelector("[data-alt]"); if (alt) alt.addEventListener("input", () => { d.images[i].alt = alt.value; mark(); });
-      const up = c.querySelector("[data-up]"); if (up) up.onclick = async () => { const f = await pickPhoto(); if (!f) return;
-        try { const r = await uploadPhoto(f, name); d.images[i].src = r.path; c.querySelector("img").src = r.preview; mark(); } catch (e) { toast(errMsg(e), 6000); } };
+  const pageUrl = SITE + "es/" + (d.file === "index.html" ? "index.html" : d.file);
+  view().innerHTML = `<button class="back" type="button">← Páginas</button>
+    <div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><a class="btn ghost small" target="_blank" rel="noopener" href="${pageUrl}">Abrir en la web</a></div>
+    <div class="pe"><div class="pv"><div class="bar"><span>Vista previa · toca un texto para editarlo</span><button type="button" id="pvT">Ocultar</button></div><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe></div>
+    <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>`;
+  view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); pagesList(); } };
+  $("#pvT").onclick = () => { const v = view().querySelector(".pv"); v.classList.toggle("min"); $("#pvT").textContent = v.classList.contains("min") ? "Mostrar" : "Ocultar"; };
+  const frame = $("#pvF"); let fdoc = null;
+  const SPECIAL = {header: "Menú", nav: "Menú", footer: "Pie de página"};
+  (async () => {
+    let html = "";
+    try { html = await (await fetch(pageUrl, {cache: "no-store"})).text(); } catch (e) {}
+    const groups = []; const byId = {}; const where = {}; const whereImg = {};
+    if (html) {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      let n = 0;
+      doc.querySelectorAll("[data-k],img[data-ci]").forEach((el) => {
+        const box = el.closest("section,header,footer,nav,aside,main > div") || null;
+        let gid = "otros";
+        if (box) { if (!box.dataset.gid) box.dataset.gid = "g" + (++n); gid = box.dataset.gid; }
+        if (!byId[gid]) {
+          let title = "";
+          if (box) { const tag = box.tagName.toLowerCase(); title = SPECIAL[tag] || "";
+            if (!title && box.id === "five") title = "Los cinco momentos"; if (!title) { const h = box.querySelector("h1,h2,h3"); title = h ? h.textContent.replace(/\s+/g, " ").trim() : (box.getAttribute("aria-label") || ""); } }
+          byId[gid] = {id: gid, title: title || "Otros textos", texts: [], imgs: [], sel: box && box.id ? "#" + box.id : null};
+          if (gid !== "otros") groups.push(byId[gid]); else delete byId[gid];
+        }
+        if (el.dataset.k && where[el.dataset.k] == null) where[el.dataset.k] = gid;
+        if (el.dataset.ci && whereImg[el.dataset.ci] == null) whereImg[el.dataset.ci] = gid;
+      });
+      if (groups.length) groups[0].title = groups[0].title || "Portada";
+      // preview: same document, scripts kept, cookie banner off, links disabled
+      html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, '<head><base href="' + pageUrl + '">');
+      html = html.replace(/<\/head>/i, '<style>#ec{display:none!important}[data-k]{cursor:pointer;transition:outline-color .2s;outline:1px dashed transparent;outline-offset:3px}[data-k]:hover{outline-color:#A64C54}.adm-hi{outline:2px solid #681E30!important;outline-offset:4px;background:rgba(239,183,174,.25)}.rv,.reveal{opacity:1!important;transform:none!important}</style></head>');
+      frame.addEventListener("load", () => {
+        try { fdoc = frame.contentDocument; } catch (e) { fdoc = null; }
+        if (!fdoc) return;
+        fdoc.addEventListener("click", (e) => {
+          const k = e.target.closest("[data-k]"); const im = e.target.closest("img[data-ci]");
+          if (k || im || e.target.closest("a,button")) { e.preventDefault(); e.stopPropagation(); }
+          if (k) focusText(k.dataset.k); else if (im) focusImg(im.dataset.ci);
+        }, true);
+        fdoc.addEventListener("submit", (e) => e.preventDefault(), true);
+      });
+      frame.srcdoc = html;
+    } else {
+      view().querySelector(".pv").innerHTML = '<p class="empty">No se ha podido cargar la vista previa.</p>';
+    }
+    const other = {id: "otros", title: "Otros textos", texts: [], imgs: []};
+    d.texts.forEach((t, i) => { const g = byId[where[t.key]] || other; g.texts.push(i); });
+    d.images.forEach((im, i) => { const g = byId[whereImg[im.id]] || other; g.imgs.push(i); });
+    const list = groups.filter((g) => g.texts.length || g.imgs.length);
+    if (other.texts.length || other.imgs.length) list.push(other);
+    renderSecs(list);
+  })();
+
+  const fEl = (sel) => { try { return fdoc && fdoc.querySelector(sel); } catch (e) { return null; } };
+  function scrollPrev(el){ if (!el) return; fdoc.querySelectorAll(".adm-hi").forEach((x) => x.classList.remove("adm-hi")); el.classList.add("adm-hi"); el.scrollIntoView({block: "center", behavior: "smooth"}); }
+  function focusText(k){
+    const i = d.texts.findIndex((t) => t.key === k); if (i < 0) return;
+    const tf = view().querySelector(`.tf[data-i="${i}"]`); if (!tf) return;
+    const sec = tf.closest(".sec"); sec.classList.add("open");
+    tf.scrollIntoView({block: "center", behavior: "smooth"}); tf.classList.add("flash"); setTimeout(() => tf.classList.remove("flash"), 1600);
+    const r = tf.querySelector(".rte"); setTimeout(() => r.focus({preventScroll: true}), 350);
+  }
+  function focusImg(id){
+    const i = d.images.findIndex((x) => x.id === id); const c = view().querySelector(`.ph[data-i="${i}"]`); if (!c) return;
+    c.closest(".sec").classList.add("open"); c.scrollIntoView({block: "center", behavior: "smooth"});
+  }
+  function renderSecs(list){
+    const field = (i) => { const t = d.texts[i];
+      return `<div class="tf" data-i="${i}"><div class="lab"><span>Castellano</span><button type="button" data-em title="Cursiva">cursiva</button></div>
+        <div class="rte" contenteditable="true" data-lang="es"></div>
+        <button class="more" type="button">Inglés y catalán</button>
+        <div class="others" hidden><div class="lab"><span>English</span></div><div class="rte" contenteditable="true" data-lang="en"></div>
+        <div class="lab"><span>Català</span></div><div class="rte" contenteditable="true" data-lang="ca"></div></div></div>`; };
+    const photo = (i) => { const im = d.images[i];
+      return `<div class="ph" data-i="${i}"><img src="${esc(siteImg(im.src))}" alt="" loading="lazy"><div><button class="btn ghost small" type="button" data-up>Cambiar foto</button>
+        <label class="field" style="margin:10px 0 0"><span>Descripción (en inglés)</span><input class="inp" data-alt value="${esc(im.alt)}"></label></div></div>`; };
+    $("#secs").innerHTML = list.map((g, n) => `<div class="sec" data-g="${n}"><button type="button"><span><b>${esc(g.title.length > 60 ? g.title.slice(0, 58) + "…" : g.title)}</b><small>${g.texts.length} texto${g.texts.length === 1 ? "" : "s"}${g.imgs.length ? " · " + g.imgs.length + " foto" + (g.imgs.length === 1 ? "" : "s") : ""}</small></span><i>+</i></button>
+      <div class="in">${g.imgs.map(photo).join("")}${g.texts.map(field).join("")}</div></div>`).join("");
+    $("#secs").querySelectorAll(".sec").forEach((sec) => {
+      const g = list[+sec.dataset.g];
+      sec.querySelector(":scope>button").onclick = () => { const open = sec.classList.toggle("open");
+        if (open && fdoc) { const first = g.texts.length ? fEl(`[data-k="${d.texts[g.texts[0]].key}"]`) : g.imgs.length ? fEl(`img[data-ci="${d.images[g.imgs[0]].id}"]`) : null; scrollPrev(first && (first.closest("section,header,footer,nav") || first)); } };
     });
-  };
-  render();
+    $("#secs").querySelectorAll(".tf").forEach((tf) => {
+      const i = +tf.dataset.i, t = d.texts[i];
+      tf.querySelectorAll(".rte").forEach((r) => {
+        r.innerHTML = t[r.dataset.lang] || "";
+        r.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); document.execCommand("insertLineBreak"); } });
+        r.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\s*\n\s*/g, " ")); });
+        r.addEventListener("focus", () => { const el = fEl(`[data-k="${t.key}"]`); if (el) scrollPrev(el); });
+        r.addEventListener("input", () => { t[r.dataset.lang] = cleanInline(r.innerHTML); mark();
+          if (r.dataset.lang === "es") { const el = fEl(`[data-k="${t.key}"]`); if (el) el.innerHTML = t.es; } });
+      });
+      const em = tf.querySelector("[data-em]"); em.addEventListener("mousedown", (e) => e.preventDefault());
+      em.onclick = () => { const a = document.activeElement; if (a && a.classList.contains("rte") && tf.contains(a)) { document.execCommand("italic"); a.dispatchEvent(new Event("input")); } else toast("Selecciona primero las palabras que quieras en cursiva."); };
+      tf.querySelector(".more").onclick = (e) => { const o = tf.querySelector(".others"); o.hidden = !o.hidden; e.target.textContent = o.hidden ? "Inglés y catalán" : "Ocultar inglés y catalán"; };
+    });
+    $("#secs").querySelectorAll(".ph").forEach((c) => {
+      const i = +c.dataset.i;
+      c.querySelector("[data-alt]").addEventListener("input", (e) => { d.images[i].alt = e.target.value; mark(); });
+      c.querySelector("[data-up]").onclick = async () => { const f = await pickPhoto(); if (!f) return;
+        try { const r = await uploadPhoto(f, name); d.images[i].src = r.path; c.querySelector("img").src = r.preview; const el = fEl(`img[data-ci="${d.images[i].id}"]`); if (el) { el.removeAttribute("srcset"); el.src = r.preview; } mark(); } catch (e) { toast(errMsg(e), 6000); } };
+    });
+    c0: { const f = $("#secs .sec"); if (f) f.classList.add("open"); }
+  }
 }
 
 /* ---------- Brand ---------- */
