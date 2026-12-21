@@ -115,6 +115,21 @@ exports.admin = onCall({region: "europe-west1", serviceAccount: "firebase-admins
     return {ok: true};
   }
 
+  /* ---- automatic translation (Google Cloud Translation) for articles ---- */
+  if (action === "translate") {
+    const d = req.data || {}; const to = String(d.to || ""), from = String(d.from || "es");
+    const q = Array.isArray(d.texts) ? d.texts.map((t) => String(t || "")) : [];
+    if (!["en", "es", "ca"].includes(to) || !["en", "es", "ca"].includes(from) || !q.length || q.join("").length > 60000) throw new HttpsError("invalid-argument", "Nada que traducir.");
+    const auth = new GoogleAuth({scopes: ["https://www.googleapis.com/auth/cloud-translation"]});
+    const token = await auth.getAccessToken();
+    const r = await fetch("https://translation.googleapis.com/language/translate/v2", {method: "POST",
+      headers: {"Authorization": "Bearer " + token, "Content-Type": "application/json", "x-goog-user-project": "enfora-admin-ce4f3"},
+      body: JSON.stringify({q: q.map((t) => t || " "), source: from, target: to, format: "html"})});
+    const j = await r.json();
+    if (!r.ok) throw new HttpsError("failed-precondition", "Traducción: " + (j.error && j.error.message || r.status));
+    return {texts: j.data.translations.map((t, i) => q[i] ? t.translatedText : "")};
+  }
+
   /* ---- statistics from Google Analytics 4 ---- */
   if (action === "stats") {
     const prop = GA_PROPERTY.value().trim().replace(/^none$/, "");
