@@ -158,6 +158,8 @@ body.pfull .ptop{flex-direction:column;align-items:stretch;height:auto;gap:0;pad
 .snav[hidden]{visibility:hidden;display:block!important}
 body.pfull main{padding-top:112px}
 body.pfull .pe[data-m=prev] .pv{top:99px}
+body.pfull.p1row main{padding-top:68px}body.pfull.p1row .pe[data-m=prev] .pv{top:53px}
+.pr1 .plist{margin-right:2px}
 .ibar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cream);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom))}
 .ib-in{max-width:720px;margin:0 auto}.ibar .fmt{margin:0 0 8px}.ib-row{display:flex;gap:8px;justify-content:space-between}.ib-row .btn{min-height:40px;padding:0 16px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(46,31,26,.28);display:flex;align-items:flex-end}
@@ -293,15 +295,15 @@ $("#saveBtn").addEventListener("click", async () => {
   catch (e) { toast(errMsg(e), 6000); }
   b.disabled = false; b.textContent = "Guardar y publicar";
 });
-document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && !b.dataset.tab.startsWith("p:")) return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [...PAGE_ORDER.map((k) => ["p:" + k, PAGE_SHORT[k] || k]), ["journal", "Journal"], ["brand", "Brand"]];
+const TABS = () => [["p:index", "Home"], ["menu", "Menú"], ...PAGE_ORDER.filter((k) => k !== "index").map((k) => ["p:" + k, PAGE_SHORT[k] || k]), ["journal", "Journal"], ["brand", "Brand"]];
 function paintTabs(){ document.querySelectorAll("nav.tabs,.ptabs").forEach((n) => { n.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-pressed="${t === state.tab}">${l}</button>`).join("");
-  const on = n.querySelector('[aria-pressed="true"]'); if (on) n.scrollLeft = Math.max(0, on.offsetLeft - 16); }); }
+  const on = n.querySelector('[aria-pressed="true"]'); if (on) n.scrollLeft = Math.max(0, on.getBoundingClientRect().left - n.getBoundingClientRect().left + n.scrollLeft - 16); }); }
 function show(tab){
   if (tab === "pages") tab = "p:index";
-  state.tab = tab; document.body.classList.remove("pfull"); paintTabs();
-  if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({journal: journalList, brand: brandEdit})[tab]();
+  state.tab = tab; document.body.classList.remove("pfull", "p1row"); paintTabs();
+  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({journal: journalList, brand: brandEdit})[tab]();
 }
 const view = () => $("#view");
 const loading = () => { view().innerHTML = '<p class="empty"><span class="spin"></span>&nbsp; Cargando…</p>'; };
@@ -640,7 +642,7 @@ function editorToBody(el){
 const PAGE_ORDER = ["index","discover","desire","book","anticipate","arrive","presence","brand-experience","complete-journey"];
 const PAGE_NAMES = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia digital","complete-journey":"El viaje completo"};
 let PAGE_FILES = null;
-async function pagesList(open){
+async function pagesList(open, opts){
   loading();
   try { const files = (await api({action: "list", path: "content/pages"})).files.filter((f) => f.json);
     const key = (f) => f.path.split("/").pop().replace(".json", "");
@@ -649,10 +651,10 @@ async function pagesList(open){
   } catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
   const want = open || "index";
   const pg = PAGE_FILES.find((x) => x.key === want) || PAGE_FILES[0];
-  pageEdit(pg.file, pg.name);
+  pageEdit(pg.file, pg.name, opts || {});
 }
 function siteImg(src){ src = (src || "").replace(/^\//, ""); return (src.startsWith("img/uploads/") ? RAW : SITE) + src; }
-function pageEdit(file, name){
+function pageEdit(file, name, opts = {}){
   const d = structuredClone(file.json); let sha = file.sha;
   const saveFn = async () => { const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha; };
   let hist = null; const mark = () => { setDirty(saveFn); if (hist) hist.push(); };
@@ -662,8 +664,8 @@ function pageEdit(file, name){
   const wide = matchMedia("(min-width:900px)").matches;
   let mode = "prev"; if (!Array.isArray(d.hidden)) d.hidden = [];
   let secs = [], cur = -1;
-  if (!wide) document.body.classList.add("pfull");
-  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><nav class="ptabs" aria-label="Páginas"></nav><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><div class="pr2"><button type="button" class="plist" id="plist" aria-label="Secciones"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="snav" data-d="-1" aria-label="Sección anterior">‹</button><span id="ptS">Secciones</span><button type="button" class="snav" data-d="1" aria-label="Sección siguiente">›</button>${histBtns()}</div></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
+  if (!wide) document.body.classList.add("pfull", "p1row");
+  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button type="button" class="plist" id="plist" aria-label="Secciones"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><nav class="ptabs" aria-label="Páginas"></nav><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe ${wide ? "both" : ""}"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
@@ -727,7 +729,7 @@ function pageEdit(file, name){
     if (kind === "t") { const r = el.querySelector(".rte"); r.focus(); const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(false); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(rg); }
   }
   // ---- editing on top of the page ----
-  let editing = null, repaintPens = () => {}; const ibar = $("#ibar");
+  let editing = null, passClick = false, repaintPens = () => {}; const ibar = $("#ibar");
   const fwin = () => frame.contentWindow;
   const placeBar = () => { const vv = window.visualViewport; ibar.style.bottom = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px" : "0px"; };
   if (window.visualViewport) { visualViewport.addEventListener("resize", placeBar); visualViewport.addEventListener("scroll", placeBar); }
@@ -798,12 +800,18 @@ function pageEdit(file, name){
       frame.addEventListener("load", () => {
         try { fdoc = frame.contentDocument; } catch (e) { fdoc = null; }
         if (!fdoc) return;
+        if (opts.menu) { const mb = fdoc.querySelector("#menu,button.menu,[aria-label=Menu]"); if (mb) setTimeout(() => { passClick = true; mb.click(); passClick = false; }, 300); }
         const under = (x, y) => { let best = null, area = 1e12; fdoc.querySelectorAll("[data-k]").forEach((el) => { const r = el.getBoundingClientRect(); if (r.width && r.height && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width * r.height < area) { best = el; area = r.width * r.height; } }); return best; };
         fdoc.addEventListener("click", (e) => {
-          if (e.target.closest && e.target.closest("#adm-pens")) return;
+          if (passClick) return;
           if (editing && editing.el.contains(e.target)) { if (e.target.closest("a")) e.preventDefault(); return; }
-          let k = e.target.closest("[data-k]"); const im = e.target.closest("img[data-ci]");
-          if (!k && !im) k = under(e.clientX, e.clientY);
+          const X = e.clientX, Y = e.clientY;
+          // a tap counts for a text only if it lands on its letters; otherwise the photo underneath wins
+          const onLetters = (el) => { try { const r = fdoc.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].some((q) => X >= q.left - 6 && X <= q.right + 6 && Y >= q.top - 6 && Y <= q.bottom + 6); } catch (er) { return true; } };
+          const imgUnder = () => { let best = null, area = 1e12; fdoc.querySelectorAll("img[data-ci]").forEach((x) => { const r = x.getBoundingClientRect(); if (r.width > 20 && X >= r.left && X <= r.right && Y >= r.top && Y <= r.bottom && r.width * r.height < area) { best = x; area = r.width * r.height; } }); return best; };
+          let k = e.target.closest("[data-k]"); let im = e.target.closest("img[data-ci]");
+          if (k && !onLetters(k)) { const u = imgUnder(); if (u) { k = null; im = u; } }
+          if (!k && !im) { const t = under(X, Y); if (t && onLetters(t)) k = t; else im = imgUnder(); if (!im && t) k = t; }
           const pic = !k && !im && e.target.closest("picture,figure") && e.target.closest("picture,figure").querySelector("img[data-ci]");
           e.preventDefault(); e.stopPropagation();
           if (k) { const i = d.texts.findIndex((t) => t.key === k.dataset.k); if (i >= 0) onTap("t", i, k); else toast("Este texto no se puede editar desde aquí."); }
