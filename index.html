@@ -103,7 +103,7 @@ input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;text-
 .rte.big figcaption:empty::before{content:"Pie de foto (opcional)";opacity:.6}
 .rte.big .blk{display:block;border:1px dashed var(--line);border-radius:10px;padding:10px;margin:1.2em 0;font:400 11px/1.4 var(--sans);color:var(--taupe);background:var(--cream)}
 .tools button[aria-pressed=true]{background:var(--deep);color:var(--cream);border-color:var(--deep)}
-.pe{display:grid;gap:20px}
+.pe{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}.pe>*{min-width:0}
 .pv{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
 .pv iframe{display:block;width:100%;height:calc(100dvh - 250px);min-height:420px;border:0;background:#fff}
 .pvh{margin:0;padding:10px 14px;background:var(--paper);border-top:1px solid var(--line);font-size:11px;letter-spacing:.08em;color:var(--taupe)}
@@ -118,8 +118,12 @@ body.pfull main{padding-top:64px}
 body.pfull #view>.back,body.pfull #view>.head,body.pfull #pm{display:none}
 body.pfull .ptop{display:flex;position:fixed;top:0;left:0;right:0;z-index:22;height:56px;align-items:center;gap:8px;padding:0 10px;padding-top:env(safe-area-inset-top);background:var(--cream);border-bottom:1px solid var(--line)}
 .ptop b{flex:1;min-width:0;font:400 19px/1 var(--serif);color:var(--deep);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pback{border:0;background:none;font-size:22px;color:var(--wine);width:40px;height:40px;cursor:pointer}
-.plist{border:1px solid var(--line);background:var(--paper);border-radius:999px;height:36px;padding:0 12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--wine);cursor:pointer}
+.ptabs{flex:1;min-width:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ptabs::-webkit-scrollbar{display:none}
+.ptabs button{flex:none;background:none;border:0;padding:8px 11px;border-radius:999px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--taupe);cursor:pointer;white-space:nowrap}
+.ptabs button[aria-pressed=true]{background:var(--wine);color:var(--cream)}
+.ppick{flex:1;min-width:0;appearance:none;-webkit-appearance:none;border:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23681E30' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 4px center;padding:6px 22px 6px 6px;font:400 21px/1.1 var(--serif);color:var(--deep);cursor:pointer;text-overflow:ellipsis}
+.head .ppick{font-size:clamp(30px,4vw,44px);padding-right:30px;flex:none;max-width:100%}
+.plist{border:1px solid var(--line);background:var(--cream);border-radius:10px;width:38px;height:38px;display:grid;place-items:center;padding:0;color:var(--wine);cursor:pointer;flex:none}
 .ptop .lsw button{padding:8px 9px;min-width:0;font-size:11px}
 body.pfull .pe[data-m=prev] .pv{position:fixed;top:56px;left:0;right:0;bottom:0;z-index:20;border:0;border-radius:0}
 body.pfull .pe[data-m=prev] .pv iframe{height:100%;min-height:0}
@@ -204,9 +208,6 @@ body.pfull .pe[data-m=prev] .pv{top:99px}
       <div class="who"><span id="whoEmail"></span><a href="https://enforastudio.com/es/" target="_blank" rel="noopener">Ver la web</a><button id="logout" type="button">Salir</button></div>
     </div>
     <nav class="tabs" aria-label="Secciones">
-      <button type="button" data-tab="pages" aria-pressed="true">Home</button>
-      <button type="button" data-tab="journal" aria-pressed="false">Journal</button>
-      <button type="button" data-tab="brand" aria-pressed="false">Brand</button>
     </nav>
   </header>
   <main id="view"></main>
@@ -278,7 +279,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 /* ---------- state ---------- */
-const state = {tab: "pages", dirty: false, onSave: null};
+const state = {tab: "p:index", dirty: false, onSave: null};
 function setDirty(fn){ document.querySelectorAll("#savebar [data-h]").forEach((b) => { if (!b.innerHTML) b.innerHTML = ICON[b.dataset.h]; }); paintHist();state.dirty = true; state.onSave = fn; $("#savebar").hidden = false; $("#saveMsg").textContent = "Tienes cambios sin guardar.";}
 function clean(){state.dirty = false; state.onSave = null; $("#savebar").hidden = true;}
 window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
@@ -290,11 +291,15 @@ $("#saveBtn").addEventListener("click", async () => {
   catch (e) { toast(errMsg(e), 6000); }
   b.disabled = false; b.textContent = "Guardar y publicar";
 });
-document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => { if (leaveOk()) { clean(); show(b.dataset.tab); } }));
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && !b.dataset.tab.startsWith("p:")) return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
+const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
+const TABS = () => [...PAGE_ORDER.map((k) => ["p:" + k, PAGE_SHORT[k] || k]), ["journal", "Journal"], ["brand", "Brand"]];
+function paintTabs(){ document.querySelectorAll("nav.tabs,.ptabs").forEach((n) => { n.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-pressed="${t === state.tab}">${l}</button>`).join("");
+  const on = n.querySelector('[aria-pressed="true"]'); if (on) n.scrollLeft = Math.max(0, on.offsetLeft - 16); }); }
 function show(tab){
-  state.tab = tab; document.body.classList.remove("pfull");
-  document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === tab));
-  ({journal: journalList, pages: pagesList, brand: brandEdit})[tab]();
+  if (tab === "pages") tab = "p:index";
+  state.tab = tab; document.body.classList.remove("pfull"); paintTabs();
+  if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({journal: journalList, brand: brandEdit})[tab]();
 }
 const view = () => $("#view");
 const loading = () => { view().innerHTML = '<p class="empty"><span class="spin"></span>&nbsp; Cargando…</p>'; };
@@ -511,17 +516,17 @@ function editorToBody(el){
 /* ---------- Pages ---------- */
 const PAGE_ORDER = ["index","discover","desire","book","anticipate","arrive","presence","brand-experience","complete-journey"];
 const PAGE_NAMES = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia digital","complete-journey":"El viaje completo"};
-async function pagesList(){
-  document.body.classList.remove("pfull");
+let PAGE_FILES = null;
+async function pagesList(open){
   loading();
-  let files;
-  try { files = (await api({action: "list", path: "content/pages"})).files.filter((f) => f.json); }
-  catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
-  const key = (f) => f.path.split("/").pop().replace(".json", "");
-  files.sort((a, b) => PAGE_ORDER.indexOf(key(a)) - PAGE_ORDER.indexOf(key(b)));
-  view().innerHTML = `<div class="head"><div><span class="lbl">Home</span><h2>Tu <em>web.</em></h2></div></div>
-  <div class="list">${files.map((f, i) => { const im = (f.json.images || [])[0]; return `<button class="item" type="button" data-i="${i}"><img src="${esc(im ? imgUrl(im.src).replace(/\.jpg$/, im.src.endsWith(".jpg") ? ".jpg" : "") : "")}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(PAGE_NAMES[key(f)] || f.json.title)}</b><small>${(f.json.texts || []).length} textos · ${(f.json.images || []).length} fotos</small></span></button>`; }).join("")}</div>`;
-  view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => pageEdit(files[+b.dataset.i], PAGE_NAMES[key(files[+b.dataset.i])])));
+  try { const files = (await api({action: "list", path: "content/pages"})).files.filter((f) => f.json);
+    const key = (f) => f.path.split("/").pop().replace(".json", "");
+    files.sort((x, y) => PAGE_ORDER.indexOf(key(x)) - PAGE_ORDER.indexOf(key(y)));
+    PAGE_FILES = files.map((f) => ({file: f, key: key(f), name: PAGE_NAMES[key(f)] || f.json.title}));
+  } catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
+  const want = open || "index";
+  const pg = PAGE_FILES.find((x) => x.key === want) || PAGE_FILES[0];
+  pageEdit(pg.file, pg.name);
 }
 function siteImg(src){ src = (src || "").replace(/^\//, ""); return (src.startsWith("img/uploads/") ? RAW : SITE) + src; }
 function pageEdit(file, name){
@@ -535,8 +540,7 @@ function pageEdit(file, name){
   let mode = "secs"; if (!Array.isArray(d.hidden)) d.hidden = [];
   let secs = [], cur = -1;
   if (!wide) document.body.classList.add("pfull");
-  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="pback" type="button" aria-label="Volver a páginas">←</button><b>${esc(name)}</b><button type="button" class="plist" id="plist">Secciones</button><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><div class="pr2"><button type="button" class="snav" data-d="-1" aria-label="Sección anterior">‹</button><span id="ptS">Secciones</span><button type="button" class="snav" data-d="1" aria-label="Sección siguiente">›</button>${histBtns()}</div></div>`}<button class="back" type="button">← Home</button>
-    <div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
+  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><nav class="ptabs" aria-label="Páginas"></nav><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div><div class="pr2"><button type="button" class="plist" id="plist" aria-label="Secciones"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" class="snav" data-d="-1" aria-label="Sección anterior">‹</button><span id="ptS">Secciones</span><button type="button" class="snav" data-d="1" aria-label="Sección siguiente">›</button>${histBtns()}</div></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["en","EN"],["ca","CAT"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe ${wide ? "both" : ""}"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
@@ -556,8 +560,7 @@ function pageEdit(file, name){
   function toggleHide(n){ const g = secs[n]; if (!g || !g.id) return; const k = d.hidden.indexOf(g.id); if (k >= 0) d.hidden.splice(k, 1); else d.hidden.push(g.id); mark(); paintHidden(); }
   function paintHidden(){ secs.forEach((g, n) => { const off = !!g.id && d.hidden.includes(g.id); const row = view().querySelector(`.sec[data-g="${n}"]`); if (row) { row.classList.toggle("off", off); const e = row.querySelector(".seye"); if (e) { e.innerHTML = off ? EYE_OFF : EYE_ON; e.setAttribute("aria-label", off ? "Mostrar sección" : "Ocultar sección"); } }
     const b = fBox(g); if (b) { if (off) b.setAttribute("data-off", ""); else b.removeAttribute("data-off"); } }); }
-  const pb = view().querySelector(".pback"); if (pb) pb.onclick = () => { if (leaveOk()) { clean(); pagesList(); } };
-  view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); pagesList(); } };
+  paintTabs();
   let frame = $("#pvF"); let fdoc = null;
   const SPECIAL = {header: "Menú", nav: "Menú", footer: "Pie de página"};
   const fEl = (sel) => { try { return fdoc && fdoc.querySelector(sel); } catch (e) { return null; } };
