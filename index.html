@@ -289,6 +289,9 @@ onAuthStateChanged(auth, async (user) => {
   $("#login").hidden = !!user; $("#app").hidden = !user;
   if (!user) return;
   $("#whoEmail").textContent = user.email;
+  // only emails on the list can use the admin; anyone else is signed out straight away
+  try { await api({action: "whoami"}); }
+  catch (e) { if (/permission|acceso/i.test(String(e && (e.code || e.message)))) { await signOut(auth); $("#login").hidden = false; $("#app").hidden = true; const m = document.querySelector("#login .msg"); if (m) m.textContent = "Este email no tiene acceso. Pide a Enfora que te dé acceso."; return; } }
   show(state.tab);
 });
 
