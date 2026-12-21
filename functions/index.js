@@ -10,6 +10,7 @@ initializeApp();
 const {defineSecret, defineString} = require("firebase-functions/params");
 
 const GITHUB_TOKEN = defineSecret("GITHUB_TOKEN");
+const SMTP_PASSWORD = defineSecret("SMTP_PASSWORD"); // password of hola@enforastudio.com (Namecheap Private Email); "none" = no email
 const ALLOWED = defineString("ALLOWED_EMAILS", {default: "hola@enforastudio.com"});
 const GA_PROPERTY = defineString("GA_PROPERTY", {default: ""});
 const REPO = "sunsiesstudio/enfora-studio";
@@ -147,7 +148,7 @@ exports.admin = onCall({region: "europe-west1", serviceAccount: "firebase-admins
 /* Public endpoint for the website forms: enforastudio.com POSTs here, the message is kept in Firestore
    and shows up in the admin under Mensajes. */
 const clip = (v, n) => String(v == null ? "" : v).replace(/\u0000/g, "").trim().slice(0, n);
-exports.contact = onRequest({region: "europe-west1", cors: ["https://enforastudio.com", "https://www.enforastudio.com", "https://sunsiesstudio.github.io", /localhost/], maxInstances: 3}, async (req, res) => {
+exports.contact = onRequest({region: "europe-west1", secrets: [SMTP_PASSWORD], cors: ["https://enforastudio.com", "https://www.enforastudio.com", "https://sunsiesstudio.github.io", /localhost/], maxInstances: 3}, async (req, res) => {
   if (req.method !== "POST") { res.status(405).json({ok: false}); return; }
   const b = req.body || {};
   if (b._gotcha) { res.json({ok: true}); return; } // bots fill the hidden field
@@ -156,5 +157,18 @@ exports.contact = onRequest({region: "europe-west1", cors: ["https://enforastudi
   const doc = {name, email, place: clip(b.place, 300), website: clip(b.website, 300), help: clip(b.help, 500), message: clip(b.message, 5000),
     language: clip(b.language, 10), page: clip(b.page, 300), read: false, createdAt: FieldValue.serverTimestamp()};
   await getFirestore().collection("messages").add(doc);
+  // also send it to hola@enforastudio.com; if email fails the message is still safe in the admin
+  const pass = (SMTP_PASSWORD.value() || "").trim();
+  if (pass && pass !== "none") {
+    try {
+      const nodemailer = require("nodemailer");
+      const tx = nodemailer.createTransport({host: "mail.privateemail.com", port: 465, secure: true, auth: {user: "hola@enforastudio.com", pass}});
+      const line = (k, v) => v ? `${k}: ${v}\n` : "";
+      await tx.sendMail({from: '"Web de Enfora" <hola@enforastudio.com>', to: "hola@enforastudio.com", replyTo: `"${name.replace(/"/g, "")}" <${email}>`,
+        subject: "Nuevo mensaje de " + name + (doc.place ? " · " + doc.place : ""),
+        text: (doc.message || "(sin mensaje)") + "\n\n— \n" + line("Nombre", name) + line("Email", email) + line("Alojamiento", doc.place) + line("Web", doc.website) +
+          line("Le interesa", doc.help) + line("Idioma", doc.language) + line("Página", doc.page) + "\nResponde a este correo para contestarle directamente. También lo tienes en admin.enforastudio.com → Mensajes."});
+    } catch (e) { console.error("email failed", e && e.message); }
+  }
   res.json({ok: true});
 });

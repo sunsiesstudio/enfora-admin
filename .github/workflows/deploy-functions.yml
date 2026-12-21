@@ -2,6 +2,7 @@
 # Needs two repository secrets (Settings → Secrets and variables → Actions):
 #   FIREBASE_SERVICE_ACCOUNT  the JSON key of the Firebase project's service account
 #   SITE_GITHUB_TOKEN         a fine-grained token with Contents: read and write on sunsiesstudio/enfora-studio
+#   SMTP_PASSWORD             (optional) password of hola@enforastudio.com, to email each website message
 name: Deploy admin backend
 on:
   push:
@@ -24,6 +25,11 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
           TOKEN: ${{ secrets.SITE_GITHUB_TOKEN }}
         run: printf '%s' "$TOKEN" | firebase functions:secrets:set GITHUB_TOKEN --data-file=- --project enfora-admin-ce4f3 --non-interactive --force
+      - name: Store the mailbox password as a Firebase secret
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+          SMTP: ${{ secrets.SMTP_PASSWORD }}
+        run: printf '%s' "${SMTP:-none}" | firebase functions:secrets:set SMTP_PASSWORD --data-file=- --project enfora-admin-ce4f3 --non-interactive --force
       - name: Deploy
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
