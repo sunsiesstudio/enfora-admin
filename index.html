@@ -373,6 +373,9 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 #lbSheet .sh-top{position:sticky;top:-14px;z-index:2;background:var(--cream);margin:-14px calc(var(--pad) * -1) 12px;padding:14px var(--pad) 10px;border-bottom:1px solid var(--line)}
 #lbSheet .lbp-acts{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));background:var(--cream);margin:10px calc(var(--pad) * -1) 0;padding:12px var(--pad) calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 @media (max-width:700px){#lbSheet .sh-in{height:100dvh;max-height:none;border-radius:0;padding-top:calc(14px + env(safe-area-inset-top))}#lbSheet .sh-top{top:calc(-14px - env(safe-area-inset-top));padding-top:calc(14px + env(safe-area-inset-top));margin-top:calc(-14px - env(safe-area-inset-top))}}
+/* every panel opens full screen on a phone */
+@media (max-width:700px){.sheet .sh-in{height:100dvh;max-height:none;border-radius:0;padding-top:calc(14px + env(safe-area-inset-top))}
+.sheet .sh-top{position:sticky;top:calc(-14px - env(safe-area-inset-top));z-index:2;background:var(--cream);margin:calc(-14px - env(safe-area-inset-top)) calc(var(--pad) * -1) 12px;padding:calc(14px + env(safe-area-inset-top)) var(--pad) 10px;border-bottom:1px solid var(--line)}}
 </style>
 </head>
 <body>
