@@ -332,6 +332,26 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ibd .ok{color:#2f5a3a;background:#e6f0e3}.ibd .warn{color:#8a2b1a;background:#fbe9e4}
 .ibd .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .ibext>.btn{justify-self:start}
+.hm{display:grid;gap:18px}
+.hm-hi span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--taupe)}
+.hm-hi h2{font:400 40px/1.05 var(--serif);margin:6px 0 0;color:var(--wine)}
+.hm-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px 16px 6px}
+.hm-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.hm-h h3{font:400 24px/1.1 var(--serif);margin:0;display:flex;align-items:center;gap:8px}
+.hm-n{font:500 11px var(--sans);font-style:normal;background:var(--wine);color:#fff;border-radius:999px;padding:3px 8px}
+.lnk{border:0;background:none;color:var(--rose);font:500 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;padding:6px 0}
+.hm-row{display:grid;gap:4px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:12px 0;color:var(--ink);font:inherit;cursor:pointer}
+.hm-row:first-child{border-top:0}
+.hm-row b{font:400 19px/1.25 var(--serif)}
+.hm-row.new b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose);margin:0 8px 3px 0}
+.hm-meta{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
+.hm-ex{font-size:12.5px;line-height:1.45;color:var(--taupe);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hm-empty{font-size:13px;color:var(--taupe);margin:6px 0 12px}
+.hm-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hm-quick button{display:grid;gap:4px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
+.hm-quick button:first-child{background:var(--wine);border-color:var(--wine);color:var(--cream)}
+.hm-quick b{font:400 22px/1.1 var(--serif)}
+.hm-quick span{font-size:11.5px;line-height:1.35;opacity:.75}
 </style>
 </head>
 <body>
@@ -478,7 +498,7 @@ onAuthStateChanged(auth, async (user) => {
 });
 
 /* ---------- state ---------- */
-const state = {tab: "p:index", dirty: false, onSave: null};
+const state = {tab: "home", dirty: false, onSave: null};
 function setDirty(fn){ setTimeout(paintSave); document.querySelectorAll("#savebar [data-h]").forEach((b) => { if (!b.innerHTML) b.innerHTML = ICON[b.dataset.h]; }); paintHist();state.dirty = true; state.onSave = fn; $("#savebar").hidden = false; $("#saveMsg").textContent = "Tienes cambios sin guardar.";}
 function clean(){state.dirty = false; state.onSave = null; $("#savebar").hidden = true; paintSave();}
 window.addEventListener("beforeunload", (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ""; } });
@@ -496,7 +516,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-save]"))
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Report"], ["lbi", "Índice", "Living Report"], ["lbx", "Bandeja", "Living Report"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
+const TABS = () => [["home", "Inicio", ""], ["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Report"], ["lbi", "Índice", "Living Report"], ["lbx", "Señales", "Living Report"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
 function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
   const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
@@ -504,7 +524,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]"))
 function show(tab){
   if (tab === "pages") tab = "p:index";
   state.tab = tab; document.body.classList.remove("pfull", "p1row"); paintTabs();
-  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex, lbx: lbInbox})[tab]();
+  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({home: homeView, journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex, lbx: lbInbox})[tab]();
 }
 const view = () => $("#view");
 const loading = () => { view().innerHTML = '<p class="empty"><span class="spin"></span>&nbsp; Cargando…</p>'; };
@@ -1161,7 +1181,7 @@ function pageEdit(file, name, opts = {}){
 
 /* ---------- Mensajes: what people send from the website forms ---------- */
 const fmtDate = (iso) => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString("es-ES", {day: "numeric", month: "short"}) + " · " + d.toLocaleTimeString("es-ES", {hour: "2-digit", minute: "2-digit"}); };
-async function messagesView(){
+async function messagesView(openId){
   document.body.classList.remove("pfull", "p1row");
   loading();
   let items;
@@ -1188,6 +1208,7 @@ async function messagesView(){
     el.querySelector(".mh").onclick = () => { const b = el.querySelector(".mb"); b.hidden = !b.hidden;
       if (!b.hidden && !m.read) { m.read = true; el.classList.remove("new"); state.unread = Math.max(0, (state.unread || 1) - 1); paintTabs(); api({action: "messageRead", id: m.id, read: true}).catch(() => {}); } };
     el.querySelector("[data-unread]").onclick = () => { m.read = false; el.classList.add("new"); el.querySelector(".mb").hidden = true; state.unread = (state.unread || 0) + 1; paintTabs(); api({action: "messageRead", id: m.id, read: false}).catch(() => {}); };
+    if (openId && m.id === openId) setTimeout(() => { el.querySelector(".mh").click(); el.scrollIntoView({block: "start"}); }, 0);
     el.querySelector("[data-del]").onclick = async () => { if (!confirm("¿Borrar este mensaje?")) return; try { await api({action: "messageDelete", id: m.id}); el.remove(); if (!m.read) { state.unread--; paintTabs(); } } catch (e) { toast(errMsg(e), 6000); } };
   });
 }
@@ -1277,6 +1298,52 @@ const lbField = (prefix, [k, t, label, sub], v) => {
 const getPath = (o, path) => path.split(".").reduce((a, k) => a == null ? a : a[k], o);
 const setPath = (o, path, v) => { const ks = path.split("."); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; };
 
+/* ---------- Inicio: what is new (signals, messages) and shortcuts ---------- */
+async function homeView(){
+  document.body.classList.remove("pfull", "p1row");
+  const h = new Date().getHours(), hi = h < 14 ? "Buenos días" : h < 21 ? "Buenas tardes" : "Buenas noches";
+  const today = new Date().toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long"});
+  view().innerHTML = `<div class="hm">
+    <header class="hm-hi"><span>${esc(today)}</span><h2>${hi}</h2></header>
+    <section class="hm-card"><div class="hm-h"><h3>Señales</h3><button class="lnk" type="button" data-go="lbx">Ver todas</button></div><div id="hmSig"><p class="empty"><span class="spin"></span></p></div></section>
+    <section class="hm-card"><div class="hm-h"><h3>Mensajes</h3><button class="lnk" type="button" data-go="messages">Ver todos</button></div><div id="hmMsg"><p class="empty"><span class="spin"></span></p></div></section>
+    <section class="hm-quick">
+      <button type="button" data-new><b>Escribir</b><span>Artículo nuevo en el Journal</span></button>
+      <button type="button" data-go="journal"><b>Journal</b><span>Artículos y borradores</span></button>
+      <button type="button" data-go="lb"><b>Living Report</b><span>Capítulos y publicar</span></button>
+      <button type="button" data-go="p:index"><b>Home</b><span>Textos y fotos de la web</span></button>
+    </section>
+  </div>`;
+  const V = view();
+  V.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => show(b.dataset.go));
+  V.querySelector("[data-new]").onclick = () => { state.tab = "journal"; paintTabs(); postEdit(null); };
+  const chapters = {};
+  /* signals: the 4 newest waiting in the inbox */
+  (async () => {
+    const box = V.querySelector("#hmSig");
+    try {
+      const [r, b] = await Promise.all([api({action: "read", path: "content/livingbook/inbox.json"}), api({action: "read", path: "content/livingbook/book.json"})]);
+      JSON.parse(b.text).chapters.forEach((c) => chapters[c.slug] = c.title);
+      const pend = (JSON.parse(r.text).items || []).filter((x) => (x.status || "pending") === "pending").sort((a, b) => String(b.received).localeCompare(String(a.received)));
+      V.querySelector(".hm-card h3").innerHTML = `Señales${pend.length ? ` <i class="hm-n">${pend.length}</i>` : ""}`;
+      if (!pend.length) { box.innerHTML = `<p class="hm-empty">No hay señales nuevas. Mañana a las 7:47 llegan las del día.</p>`; return; }
+      box.innerHTML = pend.slice(0, 4).map((x) => `<button class="hm-row" type="button" data-id="${esc(x.id)}"><span class="hm-meta">${esc(chapters[x.chapter] || x.chapter)}</span><b>${esc(x.headline || x.why || x.text)}</b></button>`).join("");
+      box.querySelectorAll(".hm-row").forEach((el) => el.onclick = () => { state.tab = "lbx"; paintTabs(); lbInbox(el.dataset.id); });
+    } catch (e) { box.innerHTML = `<p class="hm-empty">No se han podido cargar.</p>`; }
+  })();
+  /* messages: the 4 newest */
+  (async () => {
+    const box = V.querySelector("#hmMsg");
+    try {
+      const items = (await api({action: "messages"})).items || [];
+      state.unread = items.filter((m) => !m.read).length; paintTabs();
+      V.querySelectorAll(".hm-card h3")[1].innerHTML = `Mensajes${state.unread ? ` <i class="hm-n">${state.unread}</i>` : ""}`;
+      if (!items.length) { box.innerHTML = `<p class="hm-empty">Aún no hay mensajes del formulario de la web.</p>`; return; }
+      box.innerHTML = items.slice(0, 4).map((m) => `<button class="hm-row${m.read ? "" : " new"}" type="button" data-id="${esc(m.id)}"><span class="hm-meta">${esc(fmtDate(m.createdAt))}${m.place ? " · " + esc(m.place) : ""}</span><b>${esc(m.name || m.email || "Sin nombre")}</b><span class="hm-ex">${esc(String(m.message || "").slice(0, 110))}</span></button>`).join("");
+      box.querySelectorAll(".hm-row").forEach((el) => el.onclick = () => { state.tab = "messages"; paintTabs(); messagesView(el.dataset.id); });
+    } catch (e) { box.innerHTML = `<p class="hm-empty">Los mensajes aún no están activados. <button class="lnk" type="button" data-go2>Ver cómo</button></p>`; box.querySelector("[data-go2]").onclick = () => show("messages"); }
+  })();
+}
 /* ---------- Living Report inbox: a list of signals; open one to read it, check its source and see it inside the chapter ---------- */
 const IBX_IN = "content/livingbook/inbox.json";
 const ibxDiff = (a, b) => {
@@ -1334,7 +1401,7 @@ async function lbInbox(openId){
     };
     const chOpts = book.chapters.map((c) => `<option value="${esc(c.slug)}"${c.slug === chapter ? " selected" : ""}>${esc(c.n)} · ${esc(c.title)}</option>`).join("");
     view().innerHTML = `<div class="ibd">
-      <button class="back" type="button" data-back>← Bandeja</button>
+      <button class="back" type="button" data-back>← Señales</button>
       <p class="ibmeta"><span>${esc(chName(x.chapter))}</span><span>${esc(x.received || "")}</span></p>
       <h2>${esc(headline(x))}</h2>
       ${x.why && x.headline ? `<p class="ibwhy">${esc(x.why)}</p>` : ""}
@@ -1397,7 +1464,7 @@ async function lbInbox(openId){
         Object.assign(x, {status: "accepted", decided: new Date().toISOString().slice(0, 10), chapter, accepted_text: after.trim(), source: {...s, ...src, verified: true}});
         await saveInbox("Admin: Living Report · señal aceptada");
         const ch = book.chapters.find((c) => c.slug === chapter);
-        view().innerHTML = `<div class="ibd"><p class="ok">Añadida al borrador de «${esc(ch ? ch.title : chapter)}». Saldrá en la web cuando publiques el capítulo.</p><div class="acts"><button class="btn ghost small" type="button" data-back>← Bandeja</button><button class="btn small" type="button" data-go>Abrir el capítulo</button></div></div>`;
+        view().innerHTML = `<div class="ibd"><p class="ok">Añadida al borrador de «${esc(ch ? ch.title : chapter)}». Saldrá en la web cuando publiques el capítulo.</p><div class="acts"><button class="btn ghost small" type="button" data-back>← Señales</button><button class="btn small" type="button" data-go>Abrir el capítulo</button></div></div>`;
         view().querySelector("[data-back]").onclick = () => lbInbox();
         view().querySelector("[data-go]").onclick = () => { state.tab = "lb"; paintTabs(); lbChapter(ch); };
       } catch (e) { yes.textContent = "Añadir al capítulo"; no.disabled = false; check(); toast(errMsg(e), 6000); }
