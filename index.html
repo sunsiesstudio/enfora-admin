@@ -352,6 +352,8 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .hm-quick button:first-child{background:var(--wine);border-color:var(--wine);color:var(--cream)}
 .hm-quick b{font:400 22px/1.1 var(--serif)}
 .hm-quick span{font-size:11.5px;line-height:1.35;opacity:.75}
+.dsel{font:500 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--wine);background-color:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 24px 6px 10px;max-width:112px;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--wine) 50%),linear-gradient(135deg,var(--wine) 50%,transparent 50%);background-position:calc(100% - 13px) 52%,calc(100% - 9px) 52%;background-size:4px 4px;background-repeat:no-repeat}
+.head .dsel{display:block;margin-top:10px;max-width:none}
 </style>
 </head>
 <body>
@@ -516,15 +518,15 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-save]"))
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [["home", "Inicio", ""], ["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Report"], ["lbi", "Índice", "Living Report"], ["lbx", "Señales", "Living Report"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
-function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
+const TABS = () => [["home", "Inicio", ""], ["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Report"], ["lbi", "Índice", "Living Report"], ["lbx", "Señales", "Living Report"], ["d:undone", "Undone", "Demos"], ["d:sol-de-mar", "Sol de Mar", "Demos"], ["d:endins", "Endins", "Demos"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
+function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = state.tab.startsWith("d:") ? SITE + state.tab.slice(2) + "/" + (state.demoPage || "index") + ".html" : SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
   const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
   if (e.target.closest("[data-close]") || e.target.id === "drawer" || e.target.closest("[data-tab]")) $("#drawer").hidden = true; });
 function show(tab){
   if (tab === "pages") tab = "p:index";
   state.tab = tab; document.body.classList.remove("pfull", "p1row"); paintTabs();
-  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else ({home: homeView, journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex, lbx: lbInbox})[tab]();
+  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else if (tab.startsWith("d:")) demoEdit(tab.slice(2), "index"); else ({home: homeView, journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex, lbx: lbInbox})[tab]();
 }
 const view = () => $("#view");
 const loading = () => { view().innerHTML = '<p class="empty"><span class="spin"></span>&nbsp; Cargando…</p>'; };
@@ -922,6 +924,18 @@ function editorToBody(el){
 const PAGE_ORDER = ["index","discover","desire","book","anticipate","arrive","presence","brand-experience","complete-journey"];
 const PAGE_NAMES = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia digital","complete-journey":"El viaje completo"};
 let PAGE_FILES = null;
+const DEMO_PAGES = {
+  "undone": [["index", "Inicio"], ["in-room", "Habitación"], ["my-stay", "Mi estancia"], ["invite", "Invitación"]],
+  "sol-de-mar": [["index", "Inicio"]],
+  "endins": [["index", "Inicio"], ["invitacio", "Invitación"], ["la-meva-estada", "Mi estancia"], ["a-lhabitacio", "Habitación"], ["vila", "Vila"], ["rovira", "Rovira"], ["sol", "Sol"], ["nord", "Nord"], ["diamant", "Diamant"], ["llibertat", "Llibertat"], ["revolucio", "Revolució"], ["virreina", "Virreina"]],
+};
+async function demoEdit(demo, page){
+  loading(); state.demoPage = page; paintTabs();
+  const path = "content/demos/" + demo + "/" + page + ".json";
+  let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, () => demoEdit(demo, page)); return; }
+  const pages = DEMO_PAGES[demo] || [["index", "Inicio"]];
+  pageEdit({path, sha: r.sha, json: JSON.parse(r.text)}, (TABS().find(([t]) => t === "d:" + demo) || [0, demo])[1], {demo, page, pages});
+}
 async function pagesList(open, opts){
   loading();
   const want = open || "index", path = "content/pages/" + want + ".json";
@@ -938,7 +952,7 @@ function pageEdit(file, name, opts = {}){
     ["en", "es", "ca"].forEach((l) => { const o = plain(b[l]), n = plain(t[l]); if (o && n && o !== n && o.length <= 40 && !/[.!?]$/.test(o)) out.push({l, o, n, key: t.key}); }); }); return out; };
   const swap = (val, o, n) => plain(val) === o ? String(val).replace(o, n) === String(val) ? n : String(val).replace(o, n) : val;
   const saveFn = async () => {
-    const rn = renames();
+    const rn = d.demo ? [] : renames();
     rn.forEach(({l, o, n, key}) => d.texts.forEach((t) => { if (t.key !== key) t[l] = swap(t[l], o, n); }));
     const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha;
     if (rn.length) {
@@ -955,18 +969,20 @@ function pageEdit(file, name, opts = {}){
   };
   let hist = null; const mark = () => { setDirty(saveFn); if (hist) hist.push(); };
   let L = store.get("enfora-admin-plang") || "es";
-  const urlFor = (l) => SITE + (l === "en" ? "" : l + "/") + d.file;
+  const urlFor = (l) => SITE + (d.demo ? "" : l === "en" ? "" : l + "/") + d.file;
   let pageUrl = urlFor(L);
   const wide = matchMedia("(min-width:900px)").matches;
   let mode = "prev"; if (!Array.isArray(d.hidden)) d.hidden = [];
   let secs = [], cur = -1;
   if (!wide) document.body.classList.add("pfull", "p1row");
-  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname"></b></button><span class="sp"></span><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["ca","CA"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>${actBtns()}</div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">Página</span><h2>${esc(name)}</h2></div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["ca","CA"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
+  const demoSel = () => `<select class="dsel" aria-label="Página">${opts.pages.map(([k, t]) => `<option value="${k}"${k === opts.page ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname"></b></button>${opts.pages && opts.pages.length > 1 ? demoSel() : ""}<span class="sp"></span><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["ca","CA"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>${actBtns()}</div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">${opts.demo ? "Demo" : "Página"}</span><h2>${esc(name)}</h2>${wide && opts.pages && opts.pages.length > 1 ? demoSel() : ""}</div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["ca","CA"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
     <div class="ibar" id="ibar" hidden><div class="ib-in">${fmtBar(["undo","redo","bold","italic","link"], `<button type="button" class="ibsave" data-save>Guardar</button><button type="button" id="ibOk" hidden></button>`)}</div></div>
     <div class="sheet" id="sheet" hidden><div class="sh-in"><div class="sh-top"><b class="sht" id="shT">Editar</b><button type="button" class="ibok" id="shOk" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div id="shBody"></div></div></div>`;
+  view().querySelectorAll(".dsel").forEach((sel) => sel.onchange = () => { if (state.dirty && !confirm("Tienes cambios sin guardar. ¿Cambiar de página igualmente?")) { sel.value = opts.page; return; } clean(); demoEdit(opts.demo, sel.value); });
   const pe = view().querySelector(".pe");
   const setMode = (m) => { mode = m; pe.dataset.m = m; if (wide) return; pe.dataset.m = m; document.body.dataset.pm = m; view().querySelectorAll("#pm button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m)); if (m === "secs") { try { stopEdit(); } catch (e) {} scrollTo(0, 0); } paintSec(); };
   view().querySelectorAll("#pm button").forEach((b) => b.onclick = () => setMode(b.dataset.m)); setMode(mode);
@@ -978,7 +994,7 @@ function pageEdit(file, name, opts = {}){
   const fBox = (g) => g && g.bi != null && fdoc ? fdoc.querySelectorAll(SEL)[g.bi] : null;
   function goSec(n){ cur = n; const g = secs[n]; if (!wide) setMode("prev"); paintSec(); const b = fBox(g); if (b) { b.scrollIntoView({block: "start"}); } else pendingSec = n; }
   let pendingSec = null;
-  function toggleHide(n){ const g = secs[n]; if (!g || !g.id) return; const k = d.hidden.indexOf(g.id); if (k >= 0) d.hidden.splice(k, 1); else d.hidden.push(g.id); mark(); paintHidden(); }
+  function toggleHide(n){ if (d.demo) return; const g = secs[n]; if (!g || !g.id) return; const k = d.hidden.indexOf(g.id); if (k >= 0) d.hidden.splice(k, 1); else d.hidden.push(g.id); mark(); paintHidden(); }
   function paintHidden(){ secs.forEach((g, n) => { const off = !!g.id && d.hidden.includes(g.id); const row = view().querySelector(`.sec[data-g="${n}"]`); if (row) { row.classList.toggle("off", off); const e = row.querySelector(".seye"); if (e) { e.innerHTML = off ? EYE_OFF : EYE_ON; e.setAttribute("aria-label", off ? "Mostrar sección" : "Ocultar sección"); } }
     const b = fBox(g); if (b) { if (off) b.setAttribute("data-off", ""); else b.removeAttribute("data-off"); } }); }
   paintTabs();

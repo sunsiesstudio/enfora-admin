@@ -19,6 +19,7 @@ const BRANCH = "main";
 // Only these files can be touched from the admin
 const EDITABLE = [
   /^content\/pages\/[a-z0-9-]+\.json$/,
+  /^content\/demos\/(undone|sol-de-mar|endins)\/[a-z0-9-]+\.json$/,
   /^content\/theme\.json$/,
   /^blog\/posts\/[a-z0-9-]+\.json$/,
   /^content\/livingbook\/book\.json$/,
