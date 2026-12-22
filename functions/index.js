@@ -23,6 +23,8 @@ const EDITABLE = [
   /^blog\/posts\/[a-z0-9-]+\.json$/,
   /^content\/livingbook\/book\.json$/,
   /^content\/livingbook\/drafts\/[a-z0-9-]+\.json$/,
+  /^content\/livingbook\/inbox\.json$/,
+  /^content\/livingbook\/sources\.json$/,
 ];
 const UPLOAD = /^img\/uploads\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/;
 const LISTABLE = ["content/pages", "blog/posts", "content/livingbook/drafts"];
