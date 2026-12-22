@@ -1392,15 +1392,12 @@ async function lbSignalNew(){
     <button class="back" type="button" data-back>← Señales</button>
     <h2>Añadir una señal</h2>
     <p class="hint">Una noticia, un estudio o un report que has visto tú. Queda subrayada en el capítulo hasta que la aceptes.</p>
-    <label class="field"><span>Capítulo</span><select class="inp" data-f="chapter">${book.chapters.map((c) => `<option value="${esc(c.slug)}">${esc(c.n)} · ${esc(c.title)}</option>`).join("")}</select></label>
-    <label class="field"><span>Titular (para ti, en español)</span><input class="inp" data-f="headline" placeholder="Minor Hotels: viajar solo pasa del 16% al 23%"></label>
+    <label class="field"><span>Enlace</span><input class="inp" type="url" data-f="url" placeholder="https://"></label>
+    <label class="field"><span>Fuente (quién lo publica)</span><input class="inp" data-f="publisher" placeholder="UN Tourism, Skift, Bain & Company…"></label>
+    <label class="field"><span>Título</span><input class="inp" data-f="title"></label>
     <label class="field"><span>Texto para el report (en inglés, tal como saldría)</span><textarea class="inp" rows="5" data-f="text" placeholder="Among 716 people surveyed by…"></textarea></label>
-    <label class="field"><span>Por qué encaja (opcional)</span><input class="inp" data-f="why"></label>
-    <div class="ibsource"><span class="lab">Fuente</span>
-      <label class="field"><span>Enlace al original</span><input class="inp" type="url" data-f="url" placeholder="https://"></label>
-      <label class="field"><span>Quién lo publica</span><input class="inp" data-f="publisher" placeholder="UN Tourism, Skift, Bain & Company…"></label>
-      <label class="field"><span>Título del artículo o report</span><input class="inp" data-f="title"></label>
-      <label class="field"><span>Fecha de publicación</span><input class="inp" type="date" data-f="published" max="${today}"></label></div>
+    <label class="field"><span>Fecha de publicación</span><input class="inp" type="date" data-f="published" value="${today}" max="${today}"></label>
+    <label class="field"><span>Capítulo</span><select class="inp" data-f="chapter">${book.chapters.map((c) => `<option value="${esc(c.slug)}">${esc(c.n)} · ${esc(c.title)}</option>`).join("")}</select></label>
     <div class="acts"><button class="btn small" type="button" data-save disabled>Añadir a señales</button></div></div>`;
   const V = view(), q = (f) => V.querySelector(`[data-f="${f}"]`), btn = V.querySelector("[data-save]");
   const check = () => { btn.disabled = !(q("text").value.trim() && /^https?:\/\/\S+\.\S+/.test(q("url").value.trim()) && q("publisher").value.trim()); };
@@ -1409,7 +1406,7 @@ async function lbSignalNew(){
   btn.onclick = async () => {
     btn.disabled = true; btn.textContent = "Añadiendo…";
     const slug = q("chapter").value, text = q("text").value.trim();
-    const x = {id: "manual-" + Date.now().toString(36), from: "Manual", received: today, chapter: slug, text, headline: q("headline").value.trim() || text.slice(0, 90), why: q("why").value.trim(),
+    const x = {id: "manual-" + Date.now().toString(36), from: "Manual", received: today, chapter: slug, text, headline: q("title").value.trim() || text.slice(0, 90), why: "",
       source: {publisher: q("publisher").value.trim(), title: q("title").value.trim(), url: q("url").value.trim(), published: q("published").value || null, verified: true, note: "Añadida a mano."}, status: "pending", place: {after: text}};
     try {
       let r, ib; try { r = await api({action: "read", path: IBX_IN}); ib = JSON.parse(r.text); } catch (e) { r = {}; ib = {items: []}; }
