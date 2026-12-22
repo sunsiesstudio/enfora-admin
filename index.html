@@ -347,7 +347,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .hm-meta{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
 .hm-ex{font-size:12.5px;line-height:1.45;color:var(--taupe);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hm-empty{font-size:13px;color:var(--taupe);margin:6px 0 12px}
-.hm-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hm-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hm-quick button:first-child{grid-column:1/-1}@media (min-width:760px){.hm-quick{grid-template-columns:repeat(3,1fr)}.hm-quick button:first-child{grid-column:auto}}
 .hm-quick button{display:grid;gap:4px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);font:inherit;cursor:pointer}
 .hm-quick button:first-child{background:var(--wine);border-color:var(--wine);color:var(--cream)}
 .hm-quick b{font:400 22px/1.1 var(--serif)}
@@ -1343,15 +1343,15 @@ async function homeView(){
     <section class="hm-card"><div class="hm-h"><h3>Señales</h3><button class="lnk" type="button" data-go="lbx">Ver todas</button></div><div id="hmSig"><p class="empty"><span class="spin"></span></p></div></section>
     <section class="hm-card"><div class="hm-h"><h3>Mensajes</h3><button class="lnk" type="button" data-go="messages">Ver todos</button></div><div id="hmMsg"><p class="empty"><span class="spin"></span></p></div></section>
     <section class="hm-quick">
-      <button type="button" data-new><b>Escribir</b><span>Artículo nuevo en el Journal</span></button>
-      <button type="button" data-go="journal"><b>Journal</b><span>Artículos y borradores</span></button>
-      <button type="button" data-go="lb"><b>Living Report</b><span>Capítulos y publicar</span></button>
-      <button type="button" data-go="p:index"><b>Home</b><span>Textos y fotos de la web</span></button>
+      <button type="button" data-new><b>Artículo nuevo</b><span>Escribir en el Journal</span></button>
+      <button type="button" data-sig><b>Añadir señal</b><span>Una noticia o un report que has visto tú</span></button>
+      <button type="button" data-go="p:index"><b>Editar la home</b><span>Textos y fotos de la web</span></button>
     </section>
   </div>`;
   const V = view();
   V.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => show(b.dataset.go));
   V.querySelector("[data-new]").onclick = () => { state.tab = "journal"; paintTabs(); postEdit(null); };
+  V.querySelector("[data-sig]").onclick = () => { state.tab = "lbx"; paintTabs(); lbSignalNew(); };
   const chapters = {};
   /* signals: the 4 newest waiting in the inbox */
   (async () => {
@@ -1381,6 +1381,46 @@ async function homeView(){
 }
 /* ---------- Living Report inbox: a list of signals; open one to read it, check its source and see it inside the chapter ---------- */
 const IBX_IN = "content/livingbook/inbox.json";
+/* a signal added by hand: it goes to the inbox like the daily ones, and is accepted or discarded on the chapter */
+async function lbSignalNew(){
+  document.body.classList.remove("pfull", "p1row");
+  loading();
+  let book; try { book = JSON.parse((await api({action: "read", path: "content/livingbook/book.json"})).text); } catch (e) { failView(e, lbSignalNew); return; }
+  const today = new Date().toISOString().slice(0, 10);
+  view().innerHTML = `<div class="ibd">
+    <button class="back" type="button" data-back>← Señales</button>
+    <h2>Añadir una señal</h2>
+    <p class="hint">Una noticia, un estudio o un report que has visto tú. Queda subrayada en el capítulo hasta que la aceptes.</p>
+    <label class="field"><span>Capítulo</span><select class="inp" data-f="chapter">${book.chapters.map((c) => `<option value="${esc(c.slug)}">${esc(c.n)} · ${esc(c.title)}</option>`).join("")}</select></label>
+    <label class="field"><span>Titular (para ti, en español)</span><input class="inp" data-f="headline" placeholder="Minor Hotels: viajar solo pasa del 16% al 23%"></label>
+    <label class="field"><span>Texto para el report (en inglés, tal como saldría)</span><textarea class="inp" rows="5" data-f="text" placeholder="Among 716 people surveyed by…"></textarea></label>
+    <label class="field"><span>Por qué encaja (opcional)</span><input class="inp" data-f="why"></label>
+    <div class="ibsource"><span class="lab">Fuente</span>
+      <label class="field"><span>Enlace al original</span><input class="inp" type="url" data-f="url" placeholder="https://"></label>
+      <label class="field"><span>Quién lo publica</span><input class="inp" data-f="publisher" placeholder="UN Tourism, Skift, Bain & Company…"></label>
+      <label class="field"><span>Título del artículo o report</span><input class="inp" data-f="title"></label>
+      <label class="field"><span>Fecha de publicación</span><input class="inp" type="date" data-f="published" max="${today}"></label></div>
+    <div class="acts"><button class="btn small" type="button" data-save disabled>Añadir a señales</button></div></div>`;
+  const V = view(), q = (f) => V.querySelector(`[data-f="${f}"]`), btn = V.querySelector("[data-save]");
+  const check = () => { btn.disabled = !(q("text").value.trim() && /^https?:\/\/\S+\.\S+/.test(q("url").value.trim()) && q("publisher").value.trim()); };
+  V.querySelectorAll("[data-f]").forEach((el) => el.addEventListener("input", check));
+  V.querySelector("[data-back]").onclick = () => lbInbox();
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = "Añadiendo…";
+    const slug = q("chapter").value, text = q("text").value.trim();
+    const x = {id: "manual-" + Date.now().toString(36), from: "Manual", received: today, chapter: slug, text, headline: q("headline").value.trim() || text.slice(0, 90), why: q("why").value.trim(),
+      source: {publisher: q("publisher").value.trim(), title: q("title").value.trim(), url: q("url").value.trim(), published: q("published").value || null, verified: true, note: "Añadida a mano."}, status: "pending", place: {after: text}};
+    try {
+      let r, ib; try { r = await api({action: "read", path: IBX_IN}); ib = JSON.parse(r.text); } catch (e) { r = {}; ib = {items: []}; }
+      ib.items = ib.items || []; ib.items.push(x);
+      await api({action: "write", path: IBX_IN, sha: r.sha, content: JSON.stringify(ib, null, 2) + "\n", message: "Admin: Living Report · señal añadida a mano"});
+      const c = book.chapters.find((z) => z.slug === slug);
+      view().innerHTML = `<div class="ibd"><p class="ok">Añadida. Está subrayada en «${esc(c ? c.title : slug)}» esperando a que la aceptes.</p><div class="acts"><button class="btn ghost small" type="button" data-more>Añadir otra</button><button class="btn small" type="button" data-go>Verla en el capítulo</button></div></div>`;
+      view().querySelector("[data-more]").onclick = lbSignalNew;
+      view().querySelector("[data-go]").onclick = () => { state.tab = "lb"; paintTabs(); lbChapter(c); };
+    } catch (e) { btn.textContent = "Añadir a señales"; check(); toast(errMsg(e), 6000); }
+  };
+}
 const ibxDiff = (a, b) => {
   /* word-level diff: returns html of b with the words that are not in a wrapped in <mark> */
   const A = String(a || "").split(/(\s+)/), Bw = String(b || "").split(/(\s+)/);
@@ -1405,12 +1445,13 @@ async function lbInbox(openId){
   const pend = ib.items.filter((x) => (x.status || "pending") === "pending").sort((a, b) => String(b.received).localeCompare(String(a.received)));
   const headline = (x) => x.headline || x.why || x.text;
   if (openId) { const x = pend.find((i) => i.id === openId); if (x) return ibxDetail(x); }
-  if (!pend.length) { view().innerHTML = `<div class="setup"><h3>No hay señales nuevas</h3><p>Cada mañana Claude busca novedades para dos capítulos y las deja aquí, con su fuente, para que decidas cuáles entran en el report.</p></div>`; return; }
-  view().innerHTML = `<div class="ibl">${pend.map((x) => `<button class="ibrow" type="button" data-id="${esc(x.id)}">
+  if (!pend.length) { view().innerHTML = `<div class="setup"><h3>No hay señales nuevas</h3><p>Cada mañana Claude busca novedades para dos capítulos y las deja aquí, con su fuente, para que decidas cuáles entran en el report.</p><button class="btn small" type="button" data-addsig>+ Añadir una señal</button></div>`; view().querySelector("[data-addsig]").onclick = lbSignalNew; return; }
+  view().innerHTML = `<div class="acts" style="justify-content:flex-end;margin:0 0 12px"><button class="btn ghost small" type="button" data-addsig>+ Añadir una señal</button></div><div class="ibl">${pend.map((x) => `<button class="ibrow" type="button" data-id="${esc(x.id)}">
       <span class="ibmeta"><span>${esc(chName(x.chapter))}</span><span>${esc(x.received || "")}</span></span>
       <b>${esc(headline(x))}</b>
       <span class="ibsrc"><i class="dot ${x.source && x.source.verified ? "ok" : "no"}"></i>${esc((x.source && x.source.publisher) || "Fuente por verificar")}</span>
     </button>`).join("")}</div>`;
+  view().querySelector("[data-addsig]").onclick = lbSignalNew;
   view().querySelectorAll(".ibrow").forEach((el) => el.onclick = () => ibxDetail(pend.find((i) => i.id === el.dataset.id)));
 
   async function ibxDetail(x){
