@@ -297,6 +297,29 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ibx .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ibx .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:600px){.ibx .row2{grid-template-columns:1fr}}
+.ibl{display:grid;gap:0;border-top:1px solid var(--line)}
+.ibrow{display:grid;gap:6px;text-align:left;padding:16px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;font:inherit}
+.ibrow b{font:400 22px/1.2 var(--serif)}
+.ibmeta{display:flex;justify-content:space-between;gap:10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--taupe);margin:0}
+.ibsrc{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--taupe)}
+.ibsrc .dot{width:7px;height:7px;border-radius:50%;background:#7aa27f}.ibsrc .dot.no{background:#c9583f}
+.ibd{display:grid;gap:16px}
+.ibd .back{justify-self:start}
+.ibd h2{font:400 30px/1.12 var(--serif);margin:0}
+.ibwhy{margin:0;font-size:14px;line-height:1.6}
+.ibsource,.ibext{display:grid;gap:8px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.ibsource .lab,.ibext .lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
+.ibsource b{font:400 20px/1.2 var(--serif)}
+.ibsource span{font-size:13px;line-height:1.45}
+.ibsource .ibdate{color:var(--taupe);font-size:12px}
+.ibsource a{justify-self:start;margin-top:4px}
+.ibprev{font:400 19px/1.5 var(--serif);color:var(--ink);background:#fff;border-radius:12px;padding:6px 16px}
+.ibprev p{margin:12px 0}
+.ibprev mark{background:linear-gradient(transparent 58%,#F3D57A 58%);color:inherit;padding:0 1px}
+.ibd .ok,.ibd .warn{font-size:12px;border-radius:10px;padding:8px 10px;margin:0}
+.ibd .ok{color:#2f5a3a;background:#e6f0e3}.ibd .warn{color:#8a2b1a;background:#fbe9e4}
+.ibd .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ibext>.btn{justify-self:start}
 </style>
 </head>
 <body>
@@ -1235,65 +1258,132 @@ const lbField = (prefix, [k, t, label, sub], v) => {
 const getPath = (o, path) => path.split(".").reduce((a, k) => a == null ? a : a[k], o);
 const setPath = (o, path, v) => { const ks = path.split("."); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; };
 
-/* ---------- Living Report inbox: signals marked in Weak Signals, reviewed here before they reach a chapter draft ---------- */
-async function lbInbox(){
+/* ---------- Living Report inbox: a list of signals; open one to read it, check its source and see it inside the chapter ---------- */
+const IBX_IN = "content/livingbook/inbox.json";
+const ibxDiff = (a, b) => {
+  /* word-level diff: returns html of b with the words that are not in a wrapped in <mark> */
+  const A = String(a || "").split(/(\s+)/), Bw = String(b || "").split(/(\s+)/);
+  if (!a) return `<mark>${esc(b)}</mark>`;
+  const n = A.length, m = Bw.length, L = Array.from({length: n + 1}, () => new Int16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === Bw[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, out = "", buf = "";
+  const flush = () => { if (buf) { out += buf.trim() ? `<mark>${esc(buf)}</mark>` : esc(buf); buf = ""; } };
+  while (j < m) { if (i < n && A[i] === Bw[j]) { flush(); out += esc(Bw[j]); i++; j++; } else if (i < n && L[i + 1][j] >= L[i][j + 1]) i++; else { buf += Bw[j]; j++; } }
+  flush(); return out;
+};
+async function lbInbox(openId){
   document.body.classList.remove("pfull", "p1row");
   loading();
-  const IN = "content/livingbook/inbox.json";
   let ib, ibSha, book;
   try {
-    const [r, b] = await Promise.all([api({action: "read", path: IN}), api({action: "read", path: "content/livingbook/book.json"})]);
+    const [r, b] = await Promise.all([api({action: "read", path: IBX_IN}), api({action: "read", path: "content/livingbook/book.json"})]);
     ib = JSON.parse(r.text); ibSha = r.sha; book = JSON.parse(b.text);
   } catch (e) { failView(e, lbInbox); return; }
   ib.items = ib.items || [];
-  const pend = ib.items.filter((x) => (x.status || "pending") === "pending");
-  if (!pend.length) { view().innerHTML = `<div class="setup"><h3>La bandeja está vacía</h3><p>Cada mañana llegan aquí las señales nuevas que encuentra Claude y los post-its que marques con «→ Report» en Weak Signals, con su fuente original, para que decidas cuáles entran en el report.</p></div>`; return; }
-  const chOpts = (sel) => book.chapters.map((c) => `<option value="${esc(c.slug)}"${c.slug === sel ? " selected" : ""}>${esc(c.n)} · ${esc(c.title)}</option>`).join("");
-  const KIND = {c: "Conclusión", i: "Idea", m: "Tu nota", q: "Subrayado"};
-  view().innerHTML = `<div class="ibx">${pend.map((x) => { const s = x.source || {}; return `<article class="card" data-id="${esc(x.id)}">
-    ${x.postit ? `<div class="pi k-${esc(x.kind || "c")}">${esc(x.postit)}<small>${esc([KIND[x.kind], x.report, x.page ? "pág. " + x.page : ""].filter(Boolean).join(" · "))}</small></div>` : `<div class="pi k-r">${esc(x.why || "Encontrado en la investigación de hoy")}<small>Investigación de Claude · ${esc(x.received || "")}</small></div>`}
-    <label class="field"><span>Señal para el report (inglés)</span><textarea class="inp" data-f="text" rows="3">${esc(x.text || "")}</textarea></label>
-    <label class="field"><span>Capítulo</span><select class="inp" data-f="chapter">${chOpts(x.chapter)}</select></label>
-    ${s.verified && s.url ? `<p class="ok">Fuente original encontrada${s.note ? ": " + esc(s.note) : ""}</p>` : `<p class="warn">Fuente por verificar${s.note ? ": " + esc(s.note) : ""}. Pon el enlace al report original para poder aceptarla.</p>`}
-    <div class="row2"><label class="field"><span>Quién lo publica</span><input class="inp" data-f="publisher" value="${esc(s.publisher || "")}"></label><label class="field"><span>Fecha de publicación</span><input class="inp" type="date" data-f="published" value="${esc(s.published || "")}"></label></div>
-    <label class="field"><span>Título del report original</span><input class="inp" data-f="title" value="${esc(s.title || "")}"></label>
-    <label class="field"><span>Enlace al original</span><input class="inp" type="url" data-f="url" value="${esc(s.url || "")}" placeholder="https://"></label>
-    <div class="acts"><button class="btn ghost small" type="button" data-no>Descartar</button><button class="btn small" type="button" data-yes>Añadir al borrador</button></div>
-  </article>`; }).join("")}</div>`;
-  const saveInbox = async (msg) => { const w = await api({action: "write", path: IN, sha: ibSha, content: JSON.stringify(ib, null, 2) + "\n", message: msg}); ibSha = w.sha; };
-  const slug = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
-  view().querySelectorAll(".card[data-id]").forEach((el) => {
-    const x = ib.items.find((i) => i.id === el.dataset.id);
-    const val = (f) => el.querySelector(`[data-f="${f}"]`).value.trim();
-    const yes = el.querySelector("[data-yes]"), no = el.querySelector("[data-no]");
-    const check = () => { yes.disabled = !(/^https?:\/\/\S+\.\S+/.test(val("url")) && val("publisher") && val("text")); };
-    el.querySelectorAll("[data-f]").forEach((i) => i.addEventListener("input", check)); check();
-    no.onclick = async () => { no.disabled = yes.disabled = true; try { x.status = "discarded"; x.decided = new Date().toISOString().slice(0, 10); await saveInbox("Admin: Living Report · señal descartada"); el.remove(); toast("Descartada."); if (!view().querySelector(".card[data-id]")) lbInbox(); } catch (e) { x.status = "pending"; no.disabled = false; check(); toast(errMsg(e), 6000); } };
+  const chName = (slug) => { const c = book.chapters.find((x) => x.slug === slug); return c ? `${c.n} · ${c.title}` : slug; };
+  const pend = ib.items.filter((x) => (x.status || "pending") === "pending").sort((a, b) => String(b.received).localeCompare(String(a.received)));
+  const headline = (x) => x.headline || x.why || x.text;
+  if (openId) { const x = pend.find((i) => i.id === openId); if (x) return ibxDetail(x); }
+  if (!pend.length) { view().innerHTML = `<div class="setup"><h3>No hay señales nuevas</h3><p>Cada mañana Claude busca novedades para dos capítulos y las deja aquí, con su fuente, para que decidas cuáles entran en el report.</p></div>`; return; }
+  view().innerHTML = `<div class="ibl">${pend.map((x) => `<button class="ibrow" type="button" data-id="${esc(x.id)}">
+      <span class="ibmeta"><span>${esc(chName(x.chapter))}</span><span>${esc(x.received || "")}</span></span>
+      <b>${esc(headline(x))}</b>
+      <span class="ibsrc"><i class="dot ${x.source && x.source.verified ? "ok" : "no"}"></i>${esc((x.source && x.source.publisher) || "Fuente por verificar")}</span>
+    </button>`).join("")}</div>`;
+  view().querySelectorAll(".ibrow").forEach((el) => el.onclick = () => ibxDetail(pend.find((i) => i.id === el.dataset.id)));
+
+  async function ibxDetail(x){
+    scrollTo(0, 0); loading();
+    const s = x.source || {};
+    const pl = x.place || {};
+    let draft, dSha, blk, curText = "";
+    const loadDraft = async (slug) => {
+      const dr = await api({action: "read", path: "content/livingbook/drafts/" + slug + ".json"}); draft = JSON.parse(dr.text); dSha = dr.sha;
+      blk = draft.blocks.find((b) => b.type === "text" && b.id === pl.block && slug === x.chapter) || draft.blocks.find((b) => b.type === "text");
+      curText = blk ? blk.text || "" : "";
+    };
+    try { await loadDraft(x.chapter); } catch (e) { failView(e, () => ibxDetail(x)); return; }
+    let chapter = x.chapter;
+    /* the proposed paragraph; if the chapter changed since, or another chapter is chosen, it goes in as a new paragraph */
+    let before = pl.before && curText.includes(pl.before) && chapter === x.chapter ? pl.before : "";
+    let after = pl.after || x.text;
+    const stale = pl.before && !before;
+    const preview = () => {
+      const paras = curText.split(/\n\n+/);
+      const html = before ? paras.map((p) => p === before ? ibxDiff(before, after) : esc(p)) : paras.map(esc).concat([ibxDiff("", after)]);
+      return html.map((p) => `<p>${p}</p>`).join("");
+    };
+    const chOpts = book.chapters.map((c) => `<option value="${esc(c.slug)}"${c.slug === chapter ? " selected" : ""}>${esc(c.n)} · ${esc(c.title)}</option>`).join("");
+    view().innerHTML = `<div class="ibd">
+      <button class="back" type="button" data-back>← Bandeja</button>
+      <p class="ibmeta"><span>${esc(chName(x.chapter))}</span><span>${esc(x.received || "")}</span></p>
+      <h2>${esc(headline(x))}</h2>
+      ${x.why && x.headline ? `<p class="ibwhy">${esc(x.why)}</p>` : ""}
+      ${x.postit ? `<p class="ibwhy">Tu post-it: «${esc(x.postit)}»</p>` : ""}
+      <div class="ibsource">
+        <span class="lab">Fuente</span>
+        <b>${esc(s.publisher || "Sin fuente")}</b>
+        ${s.title ? `<span>${esc(s.title)}</span>` : ""}
+        ${s.published ? `<span class="ibdate">${esc(s.published)}</span>` : ""}
+        ${s.url ? `<a class="btn ghost small" href="${esc(s.url)}" target="_blank" rel="noopener">Abrir la fuente ↗</a>` : ""}
+        ${s.verified ? `<p class="ok">Comprobado: ${esc(s.note || "la fuente dice lo mismo que la señal.")}</p>` : `<p class="warn">Fuente por verificar${s.note ? ": " + esc(s.note) : ""}. Pon el enlace al original para poder añadirla.</p>
+          <label class="field"><span>Enlace al original</span><input class="inp" type="url" data-f="url" value="${esc(s.url || "")}" placeholder="https://"></label>
+          <label class="field"><span>Quién lo publica</span><input class="inp" data-f="publisher" value="${esc(s.publisher || "")}"></label>`}
+      </div>
+      <div class="ibext">
+        <span class="lab">Extracto para el report</span>
+        <p class="hint">Así quedaría en el capítulo. Lo nuevo va marcado.${stale ? " El texto del capítulo ha cambiado desde la propuesta, así que entraría como párrafo nuevo." : ""}</p>
+        <div class="ibprev" id="ibPrev">${preview()}</div>
+        <button class="btn ghost small" type="button" data-edit>Editar el texto nuevo</button>
+        <label class="field" hidden data-ed><span>Texto (inglés)</span><textarea class="inp" rows="6" data-f="after">${esc(after)}</textarea></label>
+        <label class="field"><span>Capítulo</span><select class="inp" data-f="chapter">${chOpts}</select></label>
+      </div>
+      <div class="acts"><button class="btn ghost small" type="button" data-no>Descartar</button><button class="btn small" type="button" data-yes>Añadir al capítulo</button></div>
+    </div>`;
+    const V = view(), q = (f) => V.querySelector(`[data-f="${f}"]`);
+    const yes = V.querySelector("[data-yes]"), no = V.querySelector("[data-no]");
+    const url = () => (q("url") ? q("url").value.trim() : s.url || ""), pub = () => (q("publisher") ? q("publisher").value.trim() : s.publisher || "");
+    const check = () => { yes.disabled = !(/^https?:\/\/\S+\.\S+/.test(url()) && pub() && after.trim()); };
+    V.querySelectorAll("input[data-f]").forEach((i) => i.addEventListener("input", check)); check();
+    V.querySelector("[data-back]").onclick = () => lbInbox();
+    V.querySelector("[data-edit]").onclick = (e) => { V.querySelector("[data-ed]").hidden = false; e.target.hidden = true; q("after").focus(); };
+    q("after").addEventListener("input", () => { after = q("after").value; V.querySelector("#ibPrev").innerHTML = preview(); check(); });
+    q("chapter").addEventListener("change", async () => {
+      chapter = q("chapter").value; V.querySelector("#ibPrev").style.opacity = .4;
+      try { await loadDraft(chapter); before = chapter === x.chapter && pl.before && curText.includes(pl.before) ? pl.before : ""; if (!before && chapter !== x.chapter) after = x.text; q("after").value = after; V.querySelector("#ibPrev").innerHTML = preview(); } catch (e) { toast(errMsg(e), 6000); }
+      V.querySelector("#ibPrev").style.opacity = 1;
+    });
+    const saveInbox = async (msg) => { const w = await api({action: "write", path: IBX_IN, sha: ibSha, content: JSON.stringify(ib, null, 2) + "\n", message: msg}); ibSha = w.sha; };
+    no.onclick = async () => { no.disabled = yes.disabled = true; try { x.status = "discarded"; x.decided = new Date().toISOString().slice(0, 10); await saveInbox("Admin: Living Report · señal descartada"); toast("Descartada."); lbInbox(); } catch (e) { x.status = "pending"; no.disabled = false; check(); toast(errMsg(e), 6000); } };
     yes.onclick = async () => {
       yes.disabled = no.disabled = true; yes.textContent = "Añadiendo…";
       try {
-        const chapter = val("chapter"), ch = book.chapters.find((c) => c.slug === chapter);
-        const src = {publisher: val("publisher"), title: val("title"), url: val("url"), published: val("published") || null};
-        /* 1. the source goes into the registry (reused when the same link is already there) */
+        const src = {publisher: pub(), title: s.title || "", url: url(), published: s.published || null};
+        /* 1. the source into the registry (reused when the same link is already there) */
         const sr = await api({action: "read", path: "content/livingbook/sources.json"}); const reg = JSON.parse(sr.text); reg.sources = reg.sources || [];
         let ent = reg.sources.find((r) => r.url === src.url);
-        if (!ent) { let id = slug(src.publisher + "-" + (src.title || "").split(" ").slice(0, 5).join(" ")) || "source"; let k = 2; const base = id; while (reg.sources.some((r) => r.id === id)) id = base + "-" + k++;
-          ent = {id, publisher: src.publisher, title: src.title, url: src.url, type: "report", status: "verified", published: src.published, accessed: new Date().toISOString().slice(0, 10), via: "Weak Signals"}; reg.sources.push(ent);
+        if (!ent) { const slug = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
+          let id = slug(src.publisher.replace(/\(.*?\)/g, "") + " " + (src.title || "").split(" ").slice(0, 4).join(" ")) || "source"; let k = 2; const base = id; while (reg.sources.some((r) => r.id === id)) id = base + "-" + k++;
+          ent = {id, publisher: src.publisher, title: src.title, url: src.url, type: "report", status: "verified", published: src.published, accessed: new Date().toISOString().slice(0, 10)}; reg.sources.push(ent);
           await api({action: "write", path: "content/livingbook/sources.json", sha: sr.sha, content: JSON.stringify(reg, null, 2) + "\n", message: "Admin: Living Report · fuente " + id}); }
-        /* 2. the signal goes to the top of the chapter draft's Signals from the world (never into an example block) */
-        const dp = "content/livingbook/drafts/" + chapter + ".json", dr = await api({action: "read", path: dp}); const d = JSON.parse(dr.text); d.blocks = d.blocks || [];
-        let blk = d.blocks.find((b) => b.type === "signals" && !b.demo);
-        if (!blk) { blk = {id: "signals-" + Date.now().toString(36), type: "signals", items: []}; const di = d.blocks.findIndex((b) => b.type === "signals"), si = d.blocks.findIndex((b) => b.type === "sources"); d.blocks.splice(di >= 0 ? di : si >= 0 ? si : d.blocks.length, 0, blk); }
-        blk.items = blk.items || []; blk.items.unshift({text: val("text"), source: ent.id}); if (blk.items.length > 8) blk.items.length = 8;
-        await api({action: "write", path: dp, sha: dr.sha, content: JSON.stringify(d), message: "Admin: Living Report · señal en " + chapter});
-        /* 3. mark it done in the inbox */
-        Object.assign(x, {status: "accepted", decided: new Date().toISOString().slice(0, 10), chapter, text: val("text"), source: {...src, verified: true}});
+        /* 2. the text into the chapter draft (fresh copy, in case it changed meanwhile), and the source into the chapter's sources */
+        await loadDraft(chapter);
+        if (!blk) { blk = {id: "text-" + Date.now().toString(36), type: "text", text: ""}; draft.blocks.unshift(blk); }
+        if (before && blk.text.includes(before)) blk.text = blk.text.replace(before, after.trim());
+        else blk.text = (blk.text ? blk.text.replace(/\s+$/, "") + "\n\n" : "") + after.trim();
+        let sb = draft.blocks.find((b) => b.type === "sources"); if (!sb) { sb = {id: "sources", type: "sources", ids: []}; draft.blocks.push(sb); }
+        sb.ids = sb.ids || []; if (!sb.ids.includes(ent.id)) sb.ids.push(ent.id);
+        await api({action: "write", path: "content/livingbook/drafts/" + chapter + ".json", sha: dSha, content: JSON.stringify(draft), message: "Admin: Living Report · señal en " + chapter});
+        /* 3. done in the inbox */
+        Object.assign(x, {status: "accepted", decided: new Date().toISOString().slice(0, 10), chapter, accepted_text: after.trim(), source: {...s, ...src, verified: true}});
         await saveInbox("Admin: Living Report · señal aceptada");
-        el.innerHTML = `<p class="ok">Añadida al borrador de «${esc(ch ? ch.title : chapter)}». Saldrá en la web cuando publiques el capítulo.</p><div class="acts"><button class="btn ghost small" type="button" data-go>Abrir el capítulo</button></div>`;
-        el.querySelector("[data-go]").onclick = () => { state.tab = "lb"; paintTabs(); lbChapter(ch); };
-      } catch (e) { yes.textContent = "Añadir al borrador"; no.disabled = false; check(); toast(errMsg(e), 6000); }
+        const ch = book.chapters.find((c) => c.slug === chapter);
+        view().innerHTML = `<div class="ibd"><p class="ok">Añadida al borrador de «${esc(ch ? ch.title : chapter)}». Saldrá en la web cuando publiques el capítulo.</p><div class="acts"><button class="btn ghost small" type="button" data-back>← Bandeja</button><button class="btn small" type="button" data-go>Abrir el capítulo</button></div></div>`;
+        view().querySelector("[data-back]").onclick = () => lbInbox();
+        view().querySelector("[data-go]").onclick = () => { state.tab = "lb"; paintTabs(); lbChapter(ch); };
+      } catch (e) { yes.textContent = "Añadir al capítulo"; no.disabled = false; check(); toast(errMsg(e), 6000); }
     };
-  });
+  }
 }
 async function lbList(){
   document.body.classList.remove("pfull", "p1row");
