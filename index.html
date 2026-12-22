@@ -368,7 +368,11 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .lbp-b{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;cursor:pointer;color:var(--deep);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .lbp-b svg{box-sizing:content-box;padding:16px;border-radius:50%;border:1px solid var(--line);background:var(--paper)}
 .lbp-b.yes svg{background:var(--wine);border-color:var(--wine);color:#fff}.lbp-b:disabled{opacity:.4;cursor:default}
+.lbw-f.pin{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;border:0;border-top:1px solid var(--line);border-radius:0}.lbw-f.pin iframe{height:100%!important;min-height:0}
 @media (max-width:700px){.lbw-h{display:none}.lbw-acts{flex-wrap:nowrap;width:100%}.lbw-acts .btn{flex:1;padding:0 8px;font-size:10px;white-space:nowrap}.lbw-f{margin:0 calc(var(--pad) * -1);border-radius:0;border-left:0;border-right:0}.lbw-f iframe{height:calc(100dvh - 270px)}}
+#lbSheet .sh-top{position:sticky;top:-14px;z-index:2;background:var(--cream);margin:-14px calc(var(--pad) * -1) 12px;padding:14px var(--pad) 10px;border-bottom:1px solid var(--line)}
+#lbSheet .lbp-acts{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));background:var(--cream);margin:10px calc(var(--pad) * -1) 0;padding:12px var(--pad) calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+@media (max-width:700px){#lbSheet .sh-in{height:100dvh;max-height:none;border-radius:0;padding-top:calc(14px + env(safe-area-inset-top))}#lbSheet .sh-top{top:calc(-14px - env(safe-area-inset-top));padding-top:calc(14px + env(safe-area-inset-top));margin-top:calc(-14px - env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -1553,6 +1557,12 @@ async function lbChapter(ch){
     <div class="sheet" id="lbSheet" hidden><div class="sh-in"><div class="sh-top"><b class="sht" id="lbShT"></b><button type="button" class="btn small" id="lbShOk">Listo</button></div><div id="lbShB"></div></div></div>
   </div>`;
   const V = view(), frame = V.querySelector("#lbF"), sheet = V.querySelector("#lbSheet");
+  // the page fills the rest of the screen: on a phone it is pinned under the bar, so nothing is left empty below
+  const fitFrame = () => { const box = V.querySelector(".lbw-f"); if (!box || !box.isConnected) { removeEventListener("resize", fitFrame); return; }
+    const phone = matchMedia("(max-width:700px)").matches; box.classList.toggle("pin", phone); box.style.top = "";
+    if (phone) { const bar = V.querySelector(".lbw-bar").getBoundingClientRect(); box.style.top = Math.max(0, Math.round(bar.bottom + 8)) + "px"; }
+    else { const t = box.getBoundingClientRect().top + scrollY; frame.style.height = Math.max(420, innerHeight - t - 20) + "px"; } };
+  scrollTo(0, 0); requestAnimationFrame(fitFrame); addEventListener("resize", fitFrame);
   let fdoc = null; const fwin = () => frame.contentWindow;
   V.querySelector("[data-back]").onclick = () => { if (leaveOk()) { clean(); lbList(); } };
   V.querySelector("[data-list]").onclick = () => { if (state.dirty && !confirm("Tienes cambios sin guardar. ¿Ir a la lista igualmente?")) return; clean(); lbBlocks(ch); };
