@@ -354,6 +354,21 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .hm-quick span{font-size:11.5px;line-height:1.35;opacity:.75}
 .dsel{font:500 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--wine);background-color:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 24px 6px 10px;max-width:112px;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--wine) 50%),linear-gradient(135deg,var(--wine) 50%,transparent 50%);background-position:calc(100% - 13px) 52%,calc(100% - 9px) 52%;background-size:4px 4px;background-repeat:no-repeat}
 .head .dsel{display:block;margin-top:10px;max-width:none}
+.lbw-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 8px}.lbw-bar .back{margin:0}
+.lbw-t{flex:1;min-width:160px}.lbw-t b{display:block;font:400 22px/1.15 var(--serif);color:var(--deep)}
+.lbw-acts{display:flex;gap:8px;flex-wrap:wrap}.lbw-h{margin:0 0 10px}
+.lbw-f{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
+.lbw-f iframe{display:block;width:100%;height:calc(100dvh - 230px);min-height:460px;border:0;background:#fff}
+.lbw-mv{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.lbp-h{font:400 21px/1.25 var(--serif);color:var(--deep);margin:0 0 8px}
+.lbp-src{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);margin:0 0 12px}
+.lbp-src a{color:var(--wine);margin-top:4px}.lbp-src .ok,.lbp-src .warn{margin:6px 0 0}
+.lbp-ed{margin:0 0 14px}.lbp-ed summary{cursor:pointer;color:var(--wine);font-size:13px;margin-bottom:8px}
+.lbp-acts{display:flex;gap:14px;justify-content:center;margin:6px 0 4px}
+.lbp-b{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;cursor:pointer;color:var(--deep);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.lbp-b svg{box-sizing:content-box;padding:16px;border-radius:50%;border:1px solid var(--line);background:var(--paper)}
+.lbp-b.yes svg{background:var(--wine);border-color:var(--wine);color:#fff}.lbp-b:disabled{opacity:.4;cursor:default}
+@media (max-width:700px){.lbw-h{display:none}.lbw-acts{flex-wrap:nowrap;width:100%}.lbw-acts .btn{flex:1;padding:0 8px;font-size:10px;white-space:nowrap}.lbw-f{margin:0 calc(var(--pad) * -1);border-radius:0;border-left:0;border-right:0}.lbw-f iframe{height:calc(100dvh - 270px)}}
 </style>
 </head>
 <body>
@@ -1440,7 +1455,7 @@ async function lbInbox(openId){
         <label class="field" hidden data-ed><span>Texto (inglés)</span><textarea class="inp" rows="6" data-f="after">${esc(after)}</textarea></label>
         <label class="field"><span>Capítulo</span><select class="inp" data-f="chapter">${chOpts}</select></label>
       </div>
-      <div class="acts"><button class="btn ghost small" type="button" data-no>Descartar</button><button class="btn small" type="button" data-yes>Añadir al capítulo</button></div>
+      <div class="acts"><button class="btn ghost small" type="button" data-no>Descartar</button><button class="btn ghost small" type="button" data-see>Verla en el capítulo</button><button class="btn small" type="button" data-yes>Añadir al capítulo</button></div>
     </div>`;
     const V = view(), q = (f) => V.querySelector(`[data-f="${f}"]`);
     const yes = V.querySelector("[data-yes]"), no = V.querySelector("[data-no]");
@@ -1448,6 +1463,7 @@ async function lbInbox(openId){
     const check = () => { yes.disabled = !(/^https?:\/\/\S+\.\S+/.test(url()) && pub() && after.trim()); };
     V.querySelectorAll("input[data-f]").forEach((i) => i.addEventListener("input", check)); check();
     V.querySelector("[data-back]").onclick = () => lbInbox();
+    V.querySelector("[data-see]").onclick = () => { const c = book.chapters.find((z) => z.slug === x.chapter); if (c) { state.tab = "lb"; paintTabs(); lbChapter(c); } };
     V.querySelector("[data-edit]").onclick = (e) => { V.querySelector("[data-ed]").hidden = false; e.target.hidden = true; q("after").focus(); };
     q("after").addEventListener("input", () => { after = q("after").value; V.querySelector("#ibPrev").innerHTML = preview(); check(); });
     q("chapter").addEventListener("change", async () => {
@@ -1494,7 +1510,263 @@ async function lbList(){
   view().innerHTML = `<div class="list">${book.chapters.map((c) => `<button class="item lbrow" type="button" data-s="${esc(c.slug)}"><i class="lbdot" style="background:${esc(c.color)}"></i><span><b>${esc(c.n)} · ${esc(c.title)}</b><small>${c.closed && c.closed.date ? "Cerrado" : esc(c.dek || "")}</small></span></button>`).join("")}</div>`;
   view().querySelectorAll(".lbrow").forEach((b) => b.onclick = () => lbChapter(book.chapters.find((c) => c.slug === b.dataset.s)));
 }
+/* ---------- Living Report: edit a chapter on top of the page, with proposed signals underlined until accepted ---------- */
+const LB_FRAME_CSS = `#ec{display:none!important}.revnote,.pager,.versions,.cmp{display:none!important}
+[data-f]{outline:none;cursor:text;border-radius:2px;transition:box-shadow .15s}
+[data-f]:hover{box-shadow:0 0 0 1px rgba(46,31,26,.18)}[data-f]:focus{box-shadow:0 0 0 2px #EFB7AE}
+[data-sheet]{cursor:pointer}[data-sheet]:hover{outline:2px dashed rgba(46,31,26,.28);outline-offset:6px}
+.adm-prop{cursor:pointer}.adm-prop mark{color:inherit;text-decoration:underline;text-decoration-color:#D23A22;text-decoration-thickness:2px;text-underline-offset:5px;background:rgba(242,194,48,.38);border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.adm-prop:hover mark,.adm-prop.on mark{background:rgba(242,194,48,.7)}
+.adm-hint{display:inline-block;margin:0 0 6px;padding:3px 8px;border-radius:99px;background:#D23A22;color:#fff;font:500 10px/1.4 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.adm-ph{padding:22px;border:1px dashed rgba(46,31,26,.3);border-radius:8px;font:13px/1.5 system-ui,sans-serif;color:rgba(46,31,26,.7)}`;
+const LB_STATE_TITLES = {know: "What we know", observing: "What we are observing", questions: "Open questions"};
+
 async function lbChapter(ch){
+  document.body.classList.remove("pfull", "p1row");
+  loading();
+  const path = "content/livingbook/drafts/" + ch.slug + ".json";
+  let d, sha, ib, ibSha, reg = {sources: []}, html = "";
+  try {
+    const [r, i, s, h] = await Promise.all([
+      api({action: "read", path}), api({action: "read", path: IBX_IN}).catch(() => null), api({action: "read", path: "content/livingbook/sources.json"}).catch(() => null),
+      fetch(SITE + "livingreport/" + ch.slug + "/", {cache: "no-store"}).then((x) => x.ok ? x.text() : "").catch(() => "")]);
+    d = JSON.parse(r.text); sha = r.sha; d.blocks = d.blocks || [];
+    if (i) { ib = JSON.parse(i.text); ibSha = i.sha; } else ib = {items: []};
+    if (s) reg = JSON.parse(s.text);
+    html = h;
+  } catch (e) { failView(e, () => lbChapter(ch)); return; }
+  ib.items = ib.items || []; reg.sources = reg.sources || [];
+  if (!html) { try { html = await (await fetch(SITE + "livingreport/", {cache: "no-store"})).text(); } catch (e) {} }
+  const srcById = (id) => reg.sources.find((x) => x.id === id);
+  const pending = () => ib.items.filter((x) => (x.status || "pending") === "pending" && x.chapter === ch.slug);
+
+  const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Report · " + ch.slug + (d.publish ? " (publicar)" : "")}); sha = w.sha;
+    if (d.publish) { toast("Publicando la revisión nueva… sale en la web en unos minutos.", 5000); d.publish = false; } };
+  let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
+
+  view().innerHTML = `<div class="lbw">
+    <div class="lbw-bar"><button class="back" type="button" data-back>← Capítulos</button>
+      <div class="lbw-t"><span class="lbl">Capítulo ${esc(ch.n)}</span><b>${esc(ch.title)}</b></div>
+      <div class="lbw-acts"><button class="btn ghost small" type="button" data-props hidden></button><button class="btn ghost small" type="button" data-list>Lista de bloques</button><button class="btn small" type="button" data-pub>Publicar…</button></div></div>
+    <p class="hint lbw-h">Toca un texto para escribir encima. Lo <u>subrayado</u> son señales propuestas: tócalas para aceptarlas o descartarlas. Fotos, tablas y listas se editan al tocarlas.</p>
+    <div class="lbw-f"><iframe id="lbF" title="Capítulo" sandbox="allow-scripts allow-same-origin"></iframe></div>
+    <div class="sheet" id="lbSheet" hidden><div class="sh-in"><div class="sh-top"><b class="sht" id="lbShT"></b><button type="button" class="btn small" id="lbShOk">Listo</button></div><div id="lbShB"></div></div></div>
+  </div>`;
+  const V = view(), frame = V.querySelector("#lbF"), sheet = V.querySelector("#lbSheet");
+  let fdoc = null; const fwin = () => frame.contentWindow;
+  V.querySelector("[data-back]").onclick = () => { if (leaveOk()) { clean(); lbList(); } };
+  V.querySelector("[data-list]").onclick = () => { if (state.dirty && !confirm("Tienes cambios sin guardar. ¿Ir a la lista igualmente?")) return; clean(); lbBlocks(ch); };
+
+  /* ---- rendering the draft with the page's own markup ---- */
+  const inl = (t) => mdToHtml(String(t || "")).replace(/^<p>|<\/p>$/g, "");
+  const kindHtml = (k) => k ? `<span class="kind k-${esc(k)}">${esc(({fact: "Fact", "fact-pending": "Fact · source pending", interpretation: "Interpretation", hypothesis: "Hypothesis", prediction: "Prediction"})[k] || k)}</span>` : "";
+  const itText = (it) => typeof it === "string" ? it : (it && it.text) || "";
+  let props = [];   // pending signals placed in this render: {x, bi, rep, before}
+  function textMd(b, bi){
+    let md = String(b.text || "");
+    props.filter((p) => p.bi === bi).forEach((p) => { const k = props.indexOf(p);
+      if (p.rep) md = md.replace(p.before, "\u0001" + k + "\u0001"); else md = md.replace(/\s+$/, "") + "\n\n\u0002" + k + "\u0002"; });
+    return mdToHtml(md).replace(/\u0001(\d+)\u0001|\u0002(\d+)\u0002/g, (m, a, c) => { const k = +(a || c), p = props[k];
+      return `<span class="adm-prop" contenteditable="false" data-pid="${k}">${ibxDiff(p.rep ? p.before : "", p.x.edited || (p.x.place && p.x.place.after) || p.x.text)}</span>`; });
+  }
+  function blockHtml(b, bi){
+    const t = b.type, A = `data-bi="${bi}"`;
+    if (t === "text") {
+      const m = b.margin_text ? `<aside class="side"><span class="side-l">${esc(b.margin_label || "Note")}</span><span data-f="margin_text" data-md="1">${inl(b.margin_text)}</span></aside>` : "";
+      return `<div class="blk text${b.dropcap ? " dropcap" : ""}" ${A}><div class="main prose" data-f="text" data-md="1">${textMd(b, bi) || "<p><br></p>"}</div>${m}</div>`;
+    }
+    if (t === "heading") return `<h2 class="blk sec" ${A}><span class="num">${esc(b.numeral || "")}</span><span data-f="title">${esc(b.title || "")}</span></h2>`;
+    if (t === "figure") return `<figure class="blk fig ${esc(b.size || "full")}" ${A} data-sheet>${b.src ? `<img src="${esc(siteImg(b.src))}" alt="${esc(b.alt || "")}">` : `<div class="adm-ph">Foto · toca para subirla</div>`}</figure>`;
+    if (t === "quote") return `<figure class="blk quote" ${A}><blockquote><p data-f="text">${esc(b.text || "")}</p></blockquote><figcaption><span data-f="cite">${esc(b.cite || "")}</span> ${kindHtml(b.kind)}</figcaption></figure>`;
+    if (t === "previously") return `<section class="blk previously" ${A} data-sheet><div class="main"><h3 class="lbl-i">Previously, we believed…</h3><p class="pv-was"><span class="pv-d">Until ${esc(b.since || "")}</span><span class="pv-x">${esc(b.before || "")}</span></p><p class="pv-now"><span class="pv-d">Now</span>${esc(b.now || "")}</p><p class="pv-why">${esc(b.why || "")}</p></div></section>`;
+    if (t === "compare") { const cols = b.columns || [], rows = b.rows || [];
+      return `<figure class="blk compare wide" ${A} data-sheet><div class="tbl"><table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => { const c = r.cells || r; return `<tr>${c.map((x, j) => j ? `<td>${esc(x)}</td>` : `<th scope="row">${esc(x)}</th>`).join("")}</tr>`; }).join("")}</tbody></table></div><figcaption>${esc(b.caption || "")} ${kindHtml(b.kind)}</figcaption></figure>`; }
+    if (t === "signals") return `<section class="blk signals wide" ${A} data-sheet><h3 class="lbl">Signals from the world</h3><ol>${(b.items || []).map((s, j) => { const r = srcById(s.source); return `<li><span class="sg-n">${String(j + 1).padStart(2, "0")}</span><span class="sg-t">${esc(itText(s))}${r ? `<span class="sg-s">${esc(r.publisher)}</span>` : ""}</span></li>`; }).join("")}</ol></section>`;
+    if (t === "know" || t === "observing" || t === "questions") {
+      const li = (b.items || []).map((it, j) => t === "questions" ? `<li data-f="items.${j}.text"${typeof it === "string" ? ` data-str="1"` : ""}>${esc(itText(it))}</li>`
+        : `<li>${kindHtml(it.kind)}<span data-f="items.${j}.text">${esc(itText(it))}</span>${it.note ? `<span class="it-n">${esc(it.note)}</span>` : ""}</li>`).join("");
+      return `<section class="blk ledger l-${t} wide" ${A}><h3 class="lbl-i" data-sheet>${LB_STATE_TITLES[t]}</h3><ul>${li}</ul></section>`;
+    }
+    if (t === "sources") return `<section class="blk sources wide" ${A} data-sheet><h3 class="lbl">Sources &amp; references</h3><ol>${(b.ids || []).map((id) => { const s = srcById(id); return s ? `<li><span class="src-p">${esc(s.publisher)}</span> ${esc(s.title || "")}</li>` : ""; }).join("")}</ol></section>`;
+    const T = LB_TYPES[t] || {label: t};
+    return `<div class="blk wide" ${A} data-sheet><div class="adm-ph">${esc(T.label)} · toca para editar</div></div>`;
+  }
+  function placeProps(){
+    props = [];
+    pending().forEach((x) => { const pl = x.place || {};
+      let bi = d.blocks.findIndex((b) => b.type === "text" && b.id === pl.block); if (bi < 0) bi = d.blocks.findIndex((b) => b.type === "text");
+      if (bi < 0) return;
+      const txt = String(d.blocks[bi].text || ""), before = pl.before && txt.includes(pl.before) ? pl.before : "";
+      props.push({x, bi, rep: !!before, before}); });
+    const pb = V.querySelector("[data-props]"); pb.hidden = !props.length; pb.textContent = props.length === 1 ? "1 propuesta" : props.length + " propuestas";
+  }
+  function paint(){
+    if (!fdoc) return;
+    placeProps();
+    const op = fdoc.querySelector(".op-e"), od = fdoc.querySelector(".op-d");
+    if (op) { op.dataset.f = "eyebrow"; op.dataset.root = "1"; op.setAttribute("contenteditable", "true"); op.textContent = d.eyebrow || ""; }
+    if (od) { od.dataset.f = "dek"; od.dataset.root = "1"; od.setAttribute("contenteditable", "true"); od.textContent = d.dek || ch.dek || ""; }
+    const art = fdoc.querySelector("article.reading") || fdoc.querySelector("main"); if (!art) return;
+    const STATE = ["know", "observing", "questions", "sources"];
+    const body = [], cols = [], srcs = [];
+    d.blocks.forEach((b, bi) => { const h = blockHtml(b, bi); if (!STATE.includes(b.type)) body.push(h); else if (b.type === "sources") srcs.push(h); else cols.push(h); });
+    const stage = d.finished ? "" : '<p class="stage">This chapter is being written. Its argument will grow as evidence arrives.</p>';
+    art.innerHTML = stage + body.join("") + (cols.length || srcs.length ? `<section class="blk state wide"><h2 class="state-h">The state of the question</h2><div class="state-cols">${cols.join("")}</div>${srcs.join("")}</section>` : "");
+    art.querySelectorAll("[data-f]").forEach((el) => el.setAttribute("contenteditable", "true"));
+  }
+  /* ---- reading edits back into the draft ---- */
+  function readMd(el, b, bi){
+    const box = el.cloneNode(true);
+    box.querySelectorAll(".adm-prop").forEach((sp) => { const p = props[+sp.dataset.pid]; if (p && p.rep) sp.replaceWith(fdoc.createTextNode("\u0001" + sp.dataset.pid + "\u0001")); else { const par = sp.closest("p"); if (par && par.textContent.trim() === sp.textContent.trim()) par.remove(); else sp.remove(); } });
+    let md = htmlToMd(box);
+    md = md.replace(/\u0001(\d+)\u0001/g, (m, k) => props[+k] ? props[+k].before : "");
+    return md;
+  }
+  function readField(el){
+    const f = el.dataset.f;
+    if (el.dataset.root) { d[f] = el.textContent.replace(/\s+/g, " ").trim(); return; }
+    const host = el.closest("[data-bi]"); if (!host) return; const bi = +host.dataset.bi, b = d.blocks[bi];
+    if (el.dataset.md) { b[f] = f === "text" ? readMd(el, b, bi) : htmlToMd(el); return; }
+    const v = el.textContent.replace(/\s+/g, " ").trim();
+    if (f.startsWith("items.")) { const j = +f.split(".")[1]; if (el.dataset.str) b.items[j] = v; else { b.items[j] = b.items[j] || {}; b.items[j].text = v; } return; }
+    b[f] = v;
+  }
+
+  /* ---- the sheet: blocks that are not plain text, plus publishing ---- */
+  const closeSheet = () => { sheet.hidden = true; V.querySelector("#lbShB").innerHTML = ""; fdoc && fdoc.querySelectorAll(".adm-prop.on").forEach((x) => x.classList.remove("on")); };
+  V.querySelector("#lbShOk").onclick = closeSheet;
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
+  function bindLb(box, onChange){
+    box.querySelectorAll("[data-lb]").forEach((el) => {
+      const p = el.dataset.lb;
+      if (el.dataset.md) { el.innerHTML = mdToHtml(getPath(d, p) || ""); el.addEventListener("input", () => { setPath(d, p, htmlToMd(el)); onChange(); });
+        el.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text/plain")); });
+        const fb = el.parentNode.querySelector(".fmt"); if (fb) wireFmt(fb, () => el, (c, r) => (c === "undo" || c === "redo") ? hist[c]() : applyFmt(c, r)); return; }
+      el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+        let v = el.type === "checkbox" ? el.checked : el.value;
+        if (el.dataset.list) v = el.value.split(",").map((x) => x.trim()).filter(Boolean);
+        if (el.dataset.rows) v = el.value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => ({cells: l.split("|").map((x) => x.trim())}));
+        setPath(d, p, v); onChange(); });
+    });
+    box.querySelectorAll("[data-lbup]").forEach((b) => b.onclick = async () => { const f = await pickPhoto(); if (!f) return;
+      try { const u = await uploadPhoto(f, ch.slug); setPath(d, b.dataset.lbup, "/" + u.path); const im = b.parentNode.querySelector("img"); im.src = u.preview; im.style.visibility = ""; b.textContent = "Cambiar foto"; onChange(); } catch (e) { toast(errMsg(e), 6000); } });
+  }
+  function blockSheet(bi){
+    const b = d.blocks[bi], T = LB_TYPES[b.type] || {label: b.type, fields: []};
+    V.querySelector("#lbShT").textContent = T.label;
+    const B = V.querySelector("#lbShB");
+    B.innerHTML = T.fields.map((f) => lbField("blocks." + bi + ".", f, b[f[0]])).join("") +
+      `<div class="lbw-mv"><button class="btn ghost small" type="button" data-mv="-1">↑ Subir</button><button class="btn ghost small" type="button" data-mv="1">↓ Bajar</button><button class="btn ghost small" type="button" data-del>Quitar bloque</button></div>
+       <div class="lbadd"><select class="inp" id="lbType2">${Object.entries(LB_TYPES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join("")}</select><button class="btn ghost small" type="button" id="lbAdd2">+ Añadir debajo</button></div>`;
+    const changed = () => { mark(); paintSoon(); };
+    bindLb(B, changed);
+    B.querySelectorAll("[data-addit]").forEach((x) => x.onclick = () => { const arr = getPath(d, x.dataset.addit) || []; arr.push({text: ""}); setPath(d, x.dataset.addit, arr); mark(); paint(); blockSheet(bi); });
+    B.querySelectorAll("[data-delit]").forEach((x) => x.onclick = () => { const parts = x.dataset.delit.split("."); const j = +parts.pop(); getPath(d, parts.join(".")).splice(j, 1); mark(); paint(); blockSheet(bi); });
+    B.querySelectorAll("[data-mv]").forEach((x) => x.onclick = () => { const j = bi + +x.dataset.mv; if (j < 0 || j >= d.blocks.length) return; [d.blocks[bi], d.blocks[j]] = [d.blocks[j], d.blocks[bi]]; mark(); paint(); blockSheet(j); scrollToBlock(j); });
+    B.querySelector("[data-del]").onclick = () => { if (!confirm("¿Quitar este bloque?")) return; d.blocks.splice(bi, 1); mark(); paint(); closeSheet(); };
+    B.querySelector("#lbAdd2").onclick = () => { const t = B.querySelector("#lbType2").value; const nb = {id: t + "-" + Date.now().toString(36), type: t}; if (["signals", "know", "observing", "questions"].includes(t)) nb.items = [];
+      d.blocks.splice(bi + 1, 0, nb); mark(); paint(); blockSheet(bi + 1); scrollToBlock(bi + 1); };
+    sheet.hidden = false;
+  }
+  const scrollToBlock = (bi) => { const el = fdoc && fdoc.querySelector(`[data-bi="${bi}"]`); if (el) el.scrollIntoView({block: "center", behavior: "smooth"}); };
+  let pt = null; const paintSoon = () => { clearTimeout(pt); pt = setTimeout(paint, 250); };
+
+  V.querySelector("[data-pub]").onclick = () => {
+    V.querySelector("#lbShT").textContent = "Publicar el capítulo";
+    const B = V.querySelector("#lbShB");
+    B.innerHTML = `<p class="hint">Sale como revisión nueva con fecha de hoy; las anteriores se guardan y se pueden leer «as it was».${props.length ? ` Las ${props.length === 1 ? "propuesta subrayada no entra" : props.length + " propuestas subrayadas no entran"} hasta que las aceptes.` : ""}</p>
+      ${lbField("", ["summary", "str", "Resumen de la revisión (sale en la web, en inglés)"], d.summary)}
+      ${lbField("", ["why", "str", "Por qué (nota de los cambios)"], d.why)}
+      ${lbField("", ["finished", "bool", "Capítulo terminado (quita «being written»)"], d.finished)}
+      <button class="btn" type="button" data-go>Publicar revisión</button>`;
+    bindLb(B, () => { mark(); paintSoon(); });
+    B.querySelector("[data-go]").onclick = async (e) => { if (!String(d.summary || "").trim()) { toast("Escribe un resumen de la revisión."); return; }
+      e.target.disabled = true; d.publish = true; try { await save(); clean(); closeSheet(); } catch (er) { d.publish = false; e.target.disabled = false; toast(errMsg(er), 6000); } };
+    sheet.hidden = false;
+  };
+
+  /* ---- a proposed signal: accept or discard ---- */
+  const ICO_OK = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICO_NO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  function propSheet(k){
+    const p = props[k]; if (!p) return; const x = p.x, s = x.source || {};
+    fdoc.querySelectorAll(".adm-prop.on").forEach((e) => e.classList.remove("on")); const sp = fdoc.querySelector(`.adm-prop[data-pid="${k}"]`); if (sp) sp.classList.add("on");
+    let after = x.edited || (x.place && x.place.after) || x.text || "";
+    V.querySelector("#lbShT").textContent = "Señal propuesta";
+    const B = V.querySelector("#lbShB");
+    B.innerHTML = `<div class="lbp">
+      <p class="lbp-h">${esc(x.headline || x.why || "")}</p>
+      ${x.why && x.headline ? `<p class="hint">${esc(x.why)}</p>` : ""}
+      <div class="lbp-src"><span class="lbl">Fuente</span><b>${esc(s.publisher || "Sin fuente")}</b>${s.title ? `<span>${esc(s.title)}</span>` : ""}${s.published ? `<span class="ibdate">${esc(s.published)}</span>` : ""}
+        ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">Abrir la fuente ↗</a>` : ""}
+        ${s.verified ? `<p class="ok">Comprobado${s.note ? ": " + esc(s.note) : ""}</p>` : `<p class="warn">Fuente por verificar. Pon el enlace al original para poder aceptarla.</p>
+          <label class="field"><span>Enlace al original</span><input class="inp" type="url" data-s="url" value="${esc(s.url || "")}" placeholder="https://"></label>
+          <label class="field"><span>Quién lo publica</span><input class="inp" data-s="publisher" value="${esc(s.publisher || "")}"></label>`}</div>
+      ${p.rep ? `<p class="hint">Sustituye a: «${esc(p.before.length > 220 ? p.before.slice(0, 219) + "…" : p.before)}»</p>` : `<p class="hint">Entra como párrafo nuevo al final de este texto.</p>`}
+      <details class="lbp-ed"><summary>Retocar el texto</summary><label class="field"><span>Texto (inglés)</span><textarea class="inp" rows="5" data-s="after">${esc(after)}</textarea></label></details>
+      <div class="lbp-acts"><button type="button" class="lbp-b no" data-no aria-label="Descartar" title="Descartar">${ICO_NO}<span>Descartar</span></button><button type="button" class="lbp-b yes" data-yes aria-label="Aceptar" title="Aceptar">${ICO_OK}<span>Aceptar</span></button></div></div>`;
+    const q = (f) => B.querySelector(`[data-s="${f}"]`);
+    const url = () => q("url") ? q("url").value.trim() : s.url || "", pub = () => q("publisher") ? q("publisher").value.trim() : s.publisher || "";
+    const yes = B.querySelector("[data-yes]"), no = B.querySelector("[data-no]");
+    const check = () => { yes.disabled = !(/^https?:\/\/\S+\.\S+/.test(url()) && pub() && after.trim()); };
+    B.querySelectorAll("input[data-s]").forEach((i) => i.addEventListener("input", check));
+    q("after").addEventListener("input", () => { after = q("after").value; x.edited = after; if (sp) sp.innerHTML = ibxDiff(p.rep ? p.before : "", after); check(); }); check();
+    const saveInbox = async (msg) => { const w = await api({action: "write", path: IBX_IN, sha: ibSha, content: JSON.stringify(ib, (key, v) => key === "edited" ? undefined : v, 2) + "\n", message: msg}); ibSha = w.sha; };
+    no.onclick = async () => { no.disabled = yes.disabled = true;
+      try { x.status = "discarded"; x.decided = new Date().toISOString().slice(0, 10); await saveInbox("Admin: Living Report · señal descartada"); closeSheet(); paint(); toast("Descartada."); }
+      catch (e) { x.status = "pending"; no.disabled = false; check(); toast(errMsg(e), 6000); } };
+    yes.onclick = async () => { yes.disabled = no.disabled = true;
+      try {
+        // whatever was typed on the page first goes into the draft, without the proposals
+        fdoc.querySelectorAll('[data-f="text"]').forEach(readField);
+        const src = {publisher: pub(), title: s.title || "", url: url(), published: s.published || null};
+        const sr = await api({action: "read", path: "content/livingbook/sources.json"}); reg = JSON.parse(sr.text); reg.sources = reg.sources || [];
+        let ent = reg.sources.find((r) => r.url === src.url);
+        if (!ent) { const slug = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
+          let id = slug(src.publisher.replace(/\(.*?\)/g, "") + " " + (src.title || "").split(" ").slice(0, 4).join(" ")) || "source"; const base = id; let n = 2; while (reg.sources.some((r) => r.id === id)) id = base + "-" + n++;
+          ent = {id, publisher: src.publisher, title: src.title, url: src.url, type: "report", status: "verified", published: src.published, accessed: new Date().toISOString().slice(0, 10)}; reg.sources.push(ent);
+          await api({action: "write", path: "content/livingbook/sources.json", sha: sr.sha, content: JSON.stringify(reg, null, 2) + "\n", message: "Admin: Living Report · fuente " + id}); }
+        const b = d.blocks[p.bi];
+        if (p.rep && String(b.text || "").includes(p.before)) b.text = b.text.replace(p.before, after.trim());
+        else b.text = (b.text ? String(b.text).replace(/\s+$/, "") + "\n\n" : "") + after.trim();
+        let sb = d.blocks.find((z) => z.type === "sources"); if (!sb) { sb = {id: "sources", type: "sources", ids: []}; d.blocks.push(sb); }
+        sb.ids = sb.ids || []; if (!sb.ids.includes(ent.id)) sb.ids.push(ent.id);
+        const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Report · señal aceptada en " + ch.slug}); sha = w.sha;
+        Object.assign(x, {status: "accepted", decided: new Date().toISOString().slice(0, 10), accepted_text: after.trim(), source: {...s, ...src, verified: true}});
+        await saveInbox("Admin: Living Report · señal aceptada");
+        clean(); closeSheet(); paint(); if (hist) hist.push();
+        toast("Aceptada y guardada en el borrador. Sale en la web cuando publiques el capítulo.", 4500);
+      } catch (e) { yes.disabled = no.disabled = false; check(); toast(errMsg(e), 6000); }
+    };
+    sheet.hidden = false;
+  }
+  let nextProp = 0;
+  V.querySelector("[data-props]").onclick = () => { if (!props.length || !fdoc) return; const k = nextProp++ % props.length; const sp = fdoc.querySelector(`.adm-prop[data-pid="${k}"]`); if (sp) sp.scrollIntoView({block: "center", behavior: "smooth"}); propSheet(k); };
+
+  /* ---- the page itself ---- */
+  if (!html) { V.querySelector(".lbw-f").innerHTML = '<p class="empty">No se ha podido cargar el capítulo. <button class="btn ghost small" type="button" id="lbL">Editar en lista</button></p>'; V.querySelector("#lbL").onclick = () => lbBlocks(ch); return; }
+  const base = SITE + "livingreport/" + ch.slug + "/";
+  html = html.replace(/<script[^>]*consent\.js[^>]*><\/script>/g, "").replace(/<head>/i, `<head><base href="${base}">`).replace(/<\/head>/i, `<style>${LB_FRAME_CSS}</style></head>`);
+  frame.addEventListener("load", () => {
+    try { fdoc = frame.contentDocument; } catch (e) { fdoc = null; } if (!fdoc) return;
+    const h1 = fdoc.querySelector(".opening h1"); if (h1) h1.textContent = ch.title;
+    paint();
+    fdoc.addEventListener("click", (e) => {
+      const sp = e.target.closest(".adm-prop"); if (sp) { e.preventDefault(); e.stopPropagation(); propSheet(+sp.dataset.pid); return; }
+      if (e.target.closest("a")) e.preventDefault();
+      if (e.target.closest("[data-f]")) return;
+      const sh = e.target.closest("[data-sheet]"); if (sh) { e.preventDefault(); const host = sh.closest("[data-bi]"); if (host) blockSheet(+host.dataset.bi); }
+    }, true);
+    fdoc.addEventListener("input", (e) => { const el = e.target.closest && e.target.closest("[data-f]"); if (!el) return; readField(el); mark(); });
+    fdoc.addEventListener("keydown", (e) => { const el = e.target.closest && e.target.closest("[data-f]"); if (el && !el.dataset.md && e.key === "Enter") e.preventDefault(); });
+    fdoc.addEventListener("paste", (e) => { const el = e.target.closest && e.target.closest("[data-f]"); if (!el) return; e.preventDefault(); let t = (e.clipboardData || window.clipboardData).getData("text/plain"); if (!el.dataset.md) t = t.replace(/\s*\n\s*/g, " "); fdoc.execCommand("insertText", false, t); }, true);
+    fdoc.addEventListener("submit", (e) => e.preventDefault(), true);
+  });
+  frame.srcdoc = html;
+  hist = makeHist(() => JSON.stringify(d), (v) => { const o = JSON.parse(v); Object.keys(d).forEach((k) => delete d[k]); Object.assign(d, o); paint(); setDirty(save); });
+}
+
+async function lbBlocks(ch){
   loading();
   const path = "content/livingbook/drafts/" + ch.slug + ".json";
   let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, () => lbChapter(ch)); return; }
@@ -1503,7 +1775,7 @@ async function lbChapter(ch){
     if (d.publish) { toast("Publicando la revisión nueva… sale en la web en unos minutos.", 5000); d.publish = false; render(); } };
   let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
   const render = () => {
-    view().innerHTML = `<button class="back" type="button">← Capítulos</button>
+    view().innerHTML = `<button class="back" type="button">← Ver sobre la web</button>
     <div class="head"><div><span class="lbl">Capítulo ${esc(ch.n)}</span><h2>${esc(ch.title)}</h2></div></div>
     <div class="lbpub"><label class="lbchk"><input type="checkbox" data-lb="publish" ${d.publish ? "checked" : ""}> <span><b>Publicar esta revisión al guardar</b><small>Márcalo solo cuando el capítulo esté listo. Sale como revisión nueva con fecha de hoy; las anteriores se guardan.</small></span></label>
       <label class="field"><span>Resumen de la revisión (sale en la web)</span><input class="inp" data-lb="summary" value="${esc(d.summary || "")}" placeholder="Added two open questions after interviews with hoteliers."></label>
@@ -1516,7 +1788,7 @@ async function lbChapter(ch){
       return `<section class="lbb" data-i="${i}"><header><b>${esc(T.label)}</b><span><button type="button" data-mv="-1" aria-label="Subir">↑</button><button type="button" data-mv="1" aria-label="Bajar">↓</button><button type="button" data-del aria-label="Quitar bloque">×</button></span></header>${T.fields.map((f) => lbField("blocks." + i + ".", f, b[f[0]])).join("")}</section>`; }).join("")}</div>
     <div class="lbadd"><select class="inp" id="lbType">${Object.entries(LB_TYPES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join("")}</select><button class="btn small" type="button" id="lbAdd">+ Añadir bloque</button></div>
     <a class="btn ghost small" target="_blank" rel="noopener" href="${SITE}livingreport/${esc(ch.slug)}/">Ver el capítulo publicado</a>`;
-    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); lbList(); } };
+    view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); lbChapter(ch); } };
     view().querySelectorAll("[data-lb]").forEach((el) => {
       const path = el.dataset.lb;
       if (el.dataset.md) { const v = getPath(d, path) || ""; el.innerHTML = mdToHtml(v); el.addEventListener("input", () => { setPath(d, path, htmlToMd(el)); mark(); });
