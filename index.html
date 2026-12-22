@@ -6,7 +6,14 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#F5E9DA">
 <title>Enfora Studio · Admin</title>
-<link rel="icon" href="https://enforastudio.com/img/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Enfora Admin">
+<meta property="og:title" content="Enfora Studio · Admin">
+<meta property="og:image" content="https://admin.enforastudio.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://enforastudio.com/fonts/fonts.css">
 <style>
 :root{--wine:#681E30;--deep:#4A1422;--rose:#A64C54;--blush:#EFB7AE;--cream:#F5E9DA;--paper:#FBF6EF;--ink:#2E1F1A;--taupe:#6F625A;--line:#E2D3C3;
@@ -41,7 +48,10 @@ textarea.body{min-height:340px;font-size:13px}
 #login .loginalt{margin:22px 0 0;line-height:2.2}#login .lnk{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--taupe);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #login form{display:grid;gap:14px;text-align:left}
 #login .msg{margin-top:18px;font-size:13px;color:var(--deep);min-height:1.5em}
-#login .msg:empty{display:none}#login .msg{padding:12px 14px}
+#login .msg:empty{display:none}
+#login .pwwrap{position:relative;display:block;margin:0;font-size:inherit;letter-spacing:normal;text-transform:none;color:inherit}#login .pwwrap .inp{padding-right:52px}
+#login .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--taupe);cursor:pointer;border-radius:50%}
+#login .eye[aria-pressed="false"] .eye-x{display:none}#login .msg{padding:12px 14px}
 
 /* app */
 header.top{position:sticky;top:0;z-index:5;background:var(--cream);border-bottom:1px solid var(--line)}
@@ -332,7 +342,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
     <p id="loginIntro">Entra con tu email y tu contraseña.</p>
     <form id="loginForm">
       <label class="field" style="margin:0"><span>Email</span><input class="inp" id="email" type="email" autocomplete="username" required placeholder="hola@enforastudio.com"></label>
-      <label class="field" id="pwField" style="margin:14px 0 0"><span>Contraseña</span><input class="inp" id="password" type="password" autocomplete="current-password" required></label>
+      <label class="field" id="pwField" style="margin:14px 0 0"><span>Contraseña</span><span class="pwwrap"><input class="inp" id="password" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eyeBtn" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path class="eye-x" d="M4 4l16 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></span></label>
       <button class="btn" id="sendBtn" type="submit">Entrar</button>
     </form>
     <div class="msg" id="loginMsg" role="status"></div>
@@ -412,6 +422,8 @@ const authMsg = (e) => {
   return errMsg(e);
 };
 $("#modeBtn").addEventListener("click", () => setMode(mode === "pw" ? "link" : "pw"));
+$("#eyeBtn").addEventListener("click", () => { const i = $("#password"), on = i.type === "password";
+  i.type = on ? "text" : "password"; const b = $("#eyeBtn"); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", on ? "Ocultar contraseña" : "Mostrar contraseña"); i.focus(); });
 $("#forgotBtn").addEventListener("click", async () => {
   const email = $("#email").value.trim().toLowerCase();
   if (!email) { $("#loginMsg").textContent = "Escribe tu email y vuelve a pulsar."; $("#email").focus(); return; }
