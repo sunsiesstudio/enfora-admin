@@ -289,7 +289,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .fmtw .fmt button{flex:0 0 38px;min-height:0;padding:0;flex-direction:row;border-left:0}.fmtw .fmt button small{display:none}.fmtw .fmt .ibsave{flex:none}.ibar{top:0;bottom:auto!important;border-top:0;border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.12);padding:8px var(--pad)!important}body.pfull.p1row .ibar{top:53px}body.pfull:not(.p1row) .ibar{top:99px}.fmtw .fmt .ibsave:not(.dirty){display:none!important}.fmtw .fmt{gap:0;padding:3px}.fmtw .fmt button{flex:0 0 32px!important;width:32px;height:36px}.fmtw .fmt .ibsave{flex:none!important;width:auto;height:32px;padding:0 12px;font-size:10px;margin-left:auto}@media(max-width:360px){.fmtw .fmt button{flex-basis:30px!important;width:30px}}.lsw{border:0!important;background:none!important;border-radius:0!important;gap:2px}.lsw button,.ptop .lsw button{background:none!important;border:0;color:var(--wine)!important;font:500 12px var(--sans)!important;letter-spacing:.12em;min-width:34px;min-height:40px;padding:0 4px!important;opacity:.55;cursor:pointer}.lsw button[aria-pressed=true]{opacity:1;background:none!important;color:var(--wine)!important;text-decoration:underline;text-underline-offset:6px}.ibx{display:grid;gap:14px}
 .ibx .card{display:grid;gap:12px}
 .ibx .pi{background:#FBE38E;color:#2B2B33;padding:12px 14px;border-radius:4px;font-size:15px;line-height:1.4;transform:rotate(-.4deg);box-shadow:0 6px 14px -8px rgba(60,30,10,.45)}
-.ibx .pi.k-i{background:#FFB8C6}.ibx .pi.k-m{background:#B9E3F5}.ibx .pi.k-q{background:#FBF8F1;font-style:italic}
+.ibx .pi.k-r{background:#E6EEF2}.ibx .pi.k-i{background:#FFB8C6}.ibx .pi.k-m{background:#B9E3F5}.ibx .pi.k-q{background:#FBF8F1;font-style:italic}
 .ibx .pi small{display:block;margin-top:6px;font-size:11px;opacity:.6;font-style:normal}
 .ibx .warn{font-size:12px;color:#8a2b1a;background:#fbe9e4;border-radius:10px;padding:8px 10px;margin:0}
 .ibx .ok{font-size:12px;color:#2f5a3a;background:#e6f0e3;border-radius:10px;padding:8px 10px;margin:0}
@@ -1215,11 +1215,11 @@ async function lbInbox(){
   } catch (e) { failView(e, lbInbox); return; }
   ib.items = ib.items || [];
   const pend = ib.items.filter((x) => (x.status || "pending") === "pending");
-  if (!pend.length) { view().innerHTML = `<div class="setup"><h3>La bandeja está vacía</h3><p>Marca post-its con el botón «→ Report» en Weak Signals. Cada mañana llegan aquí, traducidos y con la fuente original, para que decidas cuáles entran en el report.</p></div>`; return; }
+  if (!pend.length) { view().innerHTML = `<div class="setup"><h3>La bandeja está vacía</h3><p>Cada mañana llegan aquí las señales nuevas que encuentra Claude y los post-its que marques con «→ Report» en Weak Signals, con su fuente original, para que decidas cuáles entran en el report.</p></div>`; return; }
   const chOpts = (sel) => book.chapters.map((c) => `<option value="${esc(c.slug)}"${c.slug === sel ? " selected" : ""}>${esc(c.n)} · ${esc(c.title)}</option>`).join("");
   const KIND = {c: "Conclusión", i: "Idea", m: "Tu nota", q: "Subrayado"};
   view().innerHTML = `<div class="ibx">${pend.map((x) => { const s = x.source || {}; return `<article class="card" data-id="${esc(x.id)}">
-    <div class="pi k-${esc(x.kind || "c")}">${esc(x.postit)}<small>${esc([KIND[x.kind], x.report, x.page ? "pág. " + x.page : ""].filter(Boolean).join(" · "))}</small></div>
+    ${x.postit ? `<div class="pi k-${esc(x.kind || "c")}">${esc(x.postit)}<small>${esc([KIND[x.kind], x.report, x.page ? "pág. " + x.page : ""].filter(Boolean).join(" · "))}</small></div>` : `<div class="pi k-r">${esc(x.why || "Encontrado en la investigación de hoy")}<small>Investigación de Claude · ${esc(x.received || "")}</small></div>`}
     <label class="field"><span>Señal para el report (inglés)</span><textarea class="inp" data-f="text" rows="3">${esc(x.text || "")}</textarea></label>
     <label class="field"><span>Capítulo</span><select class="inp" data-f="chapter">${chOpts(x.chapter)}</select></label>
     ${s.verified && s.url ? `<p class="ok">Fuente original encontrada${s.note ? ": " + esc(s.note) : ""}</p>` : `<p class="warn">Fuente por verificar${s.note ? ": " + esc(s.note) : ""}. Pon el enlace al report original para poder aceptarla.</p>`}
