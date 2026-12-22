@@ -412,7 +412,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-save]"))
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Book"], ["lbi", "Índice", "Living Book"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
+const TABS = () => [["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Report"], ["lbi", "Índice", "Living Report"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
 function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
   const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
@@ -1147,7 +1147,7 @@ async function statsView(days){
 }
 
 
-/* ---------- Living Book (enforastudio.com/livingbook): chapters are edited as drafts and published as new revisions ---------- */
+/* ---------- Living Report (enforastudio.com/livingreport): chapters are edited as drafts and published as new revisions ---------- */
 const LB_KIND = {fact: "Hecho", "fact-pending": "Hecho · fuente pendiente", interpretation: "Interpretación", hypothesis: "Hipótesis", prediction: "Predicción"};
 const LB_COLORS = [["#D23A22", "Rojo"], ["#F2C230", "Mostaza"], ["#2C57C9", "Azul"], ["#5E6B1E", "Oliva"], ["#93A6DE", "Lavanda"], ["#F3C6C9", "Rosa"], ["#C9DCCB", "Verde menta"], ["#B72B1D", "Granate"]];
 // field types: str, txt, md (rich text), bool, date, sel:<keys>, img, list (comma list), rows (table rows), items (sub-list)
@@ -1205,7 +1205,7 @@ async function lbChapter(ch){
   const path = "content/livingbook/drafts/" + ch.slug + ".json";
   let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, () => lbChapter(ch)); return; }
   const d = JSON.parse(r.text); let sha = r.sha; d.blocks = d.blocks || [];
-  const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Book · " + ch.slug + (d.publish ? " (publicar)" : "")}); sha = w.sha;
+  const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Report · " + ch.slug + (d.publish ? " (publicar)" : "")}); sha = w.sha;
     if (d.publish) { toast("Publicando la revisión nueva… sale en la web en unos minutos.", 5000); d.publish = false; render(); } };
   let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
   const render = () => {
@@ -1215,13 +1215,13 @@ async function lbChapter(ch){
       <label class="field"><span>Resumen de la revisión (sale en la web)</span><input class="inp" data-lb="summary" value="${esc(d.summary || "")}" placeholder="Added two open questions after interviews with hoteliers."></label>
       <label class="field"><span>Por qué (nota de los cambios)</span><input class="inp" data-lb="why" value="${esc(d.why || "")}"></label>
       <label class="field lbchk"><input type="checkbox" data-lb="finished" ${d.finished ? "checked" : ""}> <span>Capítulo terminado (quita «being written»)</span></label></div>
-    <p class="hint">El Living Book está en inglés.</p>
+    <p class="hint">El Living Report está en inglés.</p>
     ${lbField("", ["eyebrow", "str", "Frase de apertura"], d.eyebrow)}
     ${lbField("", ["dek", "txt", "Entradilla"], d.dek)}
     <div class="lbblocks">${d.blocks.map((b, i) => { const T = LB_TYPES[b.type] || {label: b.type, fields: []};
       return `<section class="lbb" data-i="${i}"><header><b>${esc(T.label)}</b><span><button type="button" data-mv="-1" aria-label="Subir">↑</button><button type="button" data-mv="1" aria-label="Bajar">↓</button><button type="button" data-del aria-label="Quitar bloque">×</button></span></header>${T.fields.map((f) => lbField("blocks." + i + ".", f, b[f[0]])).join("")}</section>`; }).join("")}</div>
     <div class="lbadd"><select class="inp" id="lbType">${Object.entries(LB_TYPES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join("")}</select><button class="btn small" type="button" id="lbAdd">+ Añadir bloque</button></div>
-    <a class="btn ghost small" target="_blank" rel="noopener" href="${SITE}livingbook/${esc(ch.slug)}/">Ver el capítulo publicado</a>`;
+    <a class="btn ghost small" target="_blank" rel="noopener" href="${SITE}livingreport/${esc(ch.slug)}/">Ver el capítulo publicado</a>`;
     view().querySelector(".back").onclick = () => { if (leaveOk()) { clean(); lbList(); } };
     view().querySelectorAll("[data-lb]").forEach((el) => {
       const path = el.dataset.lb;
@@ -1253,7 +1253,7 @@ async function lbIndex(){
   let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, lbIndex); return; }
   const d = JSON.parse(r.text); let sha = r.sha;
   const known = new Set(d.chapters.map((c) => c.slug));
-  const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Book · índice"}); sha = w.sha; d.chapters.forEach((c) => known.add(c.slug)); };
+  const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Report · índice"}); sha = w.sha; d.chapters.forEach((c) => known.add(c.slug)); };
   let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
   const render = () => {
     view().innerHTML = `<p class="hint">Títulos, entradillas, fotos y colores de los capítulos. En inglés.</p>
@@ -1270,7 +1270,7 @@ async function lbIndex(){
       <label class="field"><span>Texto sobre el color</span><select class="inp" data-lb="chapters.${i}.tone"><option value="dark" ${c.tone === "dark" ? "selected" : ""}>Claro (para colores oscuros)</option><option value="light" ${c.tone === "light" ? "selected" : ""}>Oscuro (para colores claros)</option></select></label>
       ${lbField("chapters." + i + ".", ["image.src", "img", "Foto"], c.image && c.image.src)}
       ${lbField("chapters." + i + ".", ["image.alt", "str", "Descripción de la foto"], c.image && c.image.alt)}
-      ${known.has(c.slug) ? `<p class="hint">Dirección: /livingbook/${esc(c.slug)}/ (no se cambia nunca)</p>` : lbField("chapters." + i + ".", ["slug", "str", "Dirección (solo minúsculas y guiones, no se podrá cambiar)"], c.slug)}
+      ${known.has(c.slug) ? `<p class="hint">Dirección: /livingreport/${esc(c.slug)}/ (no se cambia nunca)</p>` : lbField("chapters." + i + ".", ["slug", "str", "Dirección (solo minúsculas y guiones, no se podrá cambiar)"], c.slug)}
       ${lbField("chapters." + i + ".", ["closed.date", "date", "Cerrado el (déjalo vacío si sigue abierto)"], c.closed && c.closed.date)}
       </section>`).join("")}</div>
     <button class="btn small" type="button" id="lbNew">+ Capítulo nuevo (al final)</button>`;
