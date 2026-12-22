@@ -1158,6 +1158,8 @@ function pageEdit(file, name, opts = {}){
         fdoc.addEventListener("click", (e) => {
           if (passClick) return;
           if (editing && editing.el.contains(e.target)) { if (e.target.closest("a")) e.preventDefault(); return; }
+          // demos are little apps (untie the bow, open a card…): taps that are not on a text or a photo go to the page, only links stay put
+          if (d.demo && !e.target.closest("[data-k]") && !e.target.closest("img[data-ci]")) { if (e.target.closest("a[href]")) e.preventDefault(); return; }
           const X = e.clientX, Y = e.clientY;
           // a tap counts for a text only if it lands on its letters; otherwise the photo underneath wins
           const onLetters = (el) => { try { const r = fdoc.createRange(); r.selectNodeContents(el); return [...r.getClientRects()].some((q) => X >= q.left - 6 && X <= q.right + 6 && Y >= q.top - 6 && Y <= q.bottom + 6); } catch (er) { return true; } };
