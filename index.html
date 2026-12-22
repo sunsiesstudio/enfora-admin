@@ -420,6 +420,7 @@ const authMsg = (e) => {
   if (/too-many-requests/.test(c)) return "Demasiados intentos. Espera unos minutos o entra con un enlace por email.";
   if (/operation-not-allowed/.test(c)) return "El acceso con contraseña aún no está activado en Firebase. De momento, entra con un enlace por email.";
   if (/invalid-email/.test(c)) return "Ese email no parece correcto.";
+  if (/argument-error|missing-password/.test(c)) return "Escribe tu email y tu contraseña y vuelve a intentarlo.";
   return errMsg(e);
 };
 $("#modeBtn").addEventListener("click", () => setMode(mode === "pw" ? "link" : "pw"));
@@ -437,7 +438,11 @@ $("#loginForm").addEventListener("submit", async (ev) => {
   const email = $("#email").value.trim().toLowerCase();
   const btn = $("#sendBtn"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
   try {
-    if (store.get("enfora-pending-link")) { await finishLink(email); return; }
+    // finish a sign-in link only when this page really was opened from one; otherwise forget the stale flag
+    if (store.get("enfora-pending-link")) {
+      if (isSignInWithEmailLink(auth, location.href)) { await finishLink(email); return; }
+      store.del("enfora-pending-link");
+    }
     if (mode === "pw") { await signInWithEmailAndPassword(auth, email, $("#password").value); $("#password").value = ""; }
     else {
       await sendSignInLinkToEmail(auth, email, {url: linkUrl, handleCodeInApp: true});
