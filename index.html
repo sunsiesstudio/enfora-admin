@@ -38,6 +38,7 @@ textarea.body{min-height:340px;font-size:13px}
 #login img{width:150px;display:block;margin:0 auto 46px}
 #login h1{font-size:40px;line-height:1.05;margin:0 0 12px}
 #login p{color:var(--taupe);margin:0 0 28px}
+#login .loginalt{margin:22px 0 0;line-height:2.2}#login .lnk{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--taupe);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #login form{display:grid;gap:14px;text-align:left}
 #login .msg{margin-top:18px;font-size:13px;color:var(--deep);min-height:1.5em}
 
@@ -304,12 +305,14 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
   <div class="box">
     <img src="https://enforastudio.com/img/logo.svg" alt="Enfora Studio">
     <h1>Hola de <em>nuevo.</em></h1>
-    <p>Escribe tu email y te mandamos un enlace para entrar.</p>
+    <p id="loginIntro">Entra con tu email y tu contraseña.</p>
     <form id="loginForm">
-      <label class="field" style="margin:0"><span>Email</span><input class="inp" id="email" type="email" autocomplete="email" required placeholder="hola@enforastudio.com"></label>
-      <button class="btn" id="sendBtn" type="submit">Enviar enlace</button>
+      <label class="field" style="margin:0"><span>Email</span><input class="inp" id="email" type="email" autocomplete="username" required placeholder="hola@enforastudio.com"></label>
+      <label class="field" id="pwField" style="margin:14px 0 0"><span>Contraseña</span><input class="inp" id="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn" id="sendBtn" type="submit">Entrar</button>
     </form>
     <div class="msg" id="loginMsg" role="status"></div>
+    <p class="loginalt"><button type="button" class="lnk" id="forgotBtn">¿Primera vez u olvidaste la contraseña?</button><br><button type="button" class="lnk" id="modeBtn">Entrar con un enlace por email</button></p>
   </div>
 </section>
 
@@ -334,7 +337,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import {getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import {getAuth, onAuthStateChanged, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signInWithEmailAndPassword, sendPasswordResetEmail, signOut} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import {getFunctions, httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-functions.js";
 
 const app = initializeApp({
@@ -366,17 +369,46 @@ function errMsg(e){return (e && e.message || "Algo ha fallado.").replace(/^.*?:\
 
 /* ---------- login ---------- */
 const linkUrl = location.origin + location.pathname;
+// two ways in: email + password (default) or a one-time link by email
+let mode = "pw";
+const label = () => mode === "pw" ? "Entrar" : "Enviar enlace";
+function setMode(m){
+  mode = m; const pw = m === "pw";
+  $("#pwField").hidden = !pw; $("#password").required = pw;
+  $("#loginIntro").textContent = pw ? "Entra con tu email y tu contraseña." : "Escribe tu email y te mandamos un enlace para entrar.";
+  $("#modeBtn").textContent = pw ? "Entrar con un enlace por email" : "Entrar con contraseña";
+  $("#forgotBtn").hidden = !pw; $("#sendBtn").textContent = label(); $("#loginMsg").textContent = "";
+}
+const authMsg = (e) => {
+  const c = String(e && e.code || "");
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "El email o la contraseña no son correctos.";
+  if (/too-many-requests/.test(c)) return "Demasiados intentos. Espera unos minutos o entra con un enlace por email.";
+  if (/operation-not-allowed/.test(c)) return "El acceso con contraseña aún no está activado en Firebase. De momento, entra con un enlace por email.";
+  if (/invalid-email/.test(c)) return "Ese email no parece correcto.";
+  return errMsg(e);
+};
+$("#modeBtn").addEventListener("click", () => setMode(mode === "pw" ? "link" : "pw"));
+$("#forgotBtn").addEventListener("click", async () => {
+  const email = $("#email").value.trim().toLowerCase();
+  if (!email) { $("#loginMsg").textContent = "Escribe tu email y vuelve a pulsar."; $("#email").focus(); return; }
+  try { await sendPasswordResetEmail(auth, email, {url: linkUrl});
+    $("#loginMsg").innerHTML = "Te hemos enviado un email a <b>" + esc(email) + "</b> para crear o cambiar la contraseña. Después vuelve aquí y entra."; }
+  catch (e) { $("#loginMsg").textContent = authMsg(e); }
+});
 $("#loginForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const email = $("#email").value.trim().toLowerCase();
   const btn = $("#sendBtn"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
   try {
     if (store.get("enfora-pending-link")) { await finishLink(email); return; }
-    await sendSignInLinkToEmail(auth, email, {url: linkUrl, handleCodeInApp: true});
-    store.set("enfora-admin-email", email);
-    $("#loginMsg").innerHTML = "Te hemos enviado un enlace a <b>" + esc(email) + "</b>. Ábrelo en este mismo dispositivo.";
-  } catch (e) { $("#loginMsg").textContent = "No se ha podido enviar: " + errMsg(e); }
-  btn.disabled = false; btn.textContent = "Enviar enlace";
+    if (mode === "pw") { await signInWithEmailAndPassword(auth, email, $("#password").value); $("#password").value = ""; }
+    else {
+      await sendSignInLinkToEmail(auth, email, {url: linkUrl, handleCodeInApp: true});
+      store.set("enfora-admin-email", email);
+      $("#loginMsg").innerHTML = "Te hemos enviado un enlace a <b>" + esc(email) + "</b>. Ábrelo en este mismo dispositivo.";
+    }
+  } catch (e) { $("#loginMsg").textContent = (mode === "pw" ? "" : "No se ha podido enviar: ") + authMsg(e); }
+  btn.disabled = false; btn.textContent = label();
 });
 async function finishLink(email){
   await signInWithEmailLink(auth, email, location.href);
@@ -386,7 +418,7 @@ async function finishLink(email){
 if (isSignInWithEmailLink(auth, location.href)) {
   const email = store.get("enfora-admin-email");
   if (email) finishLink(email).catch((e) => { $("#loginMsg").textContent = "El enlace no vale o ha caducado. Pide otro."; });
-  else { store.set("enfora-pending-link", "1"); $("#loginMsg").textContent = "Escribe otra vez tu email para terminar de entrar."; $("#sendBtn").textContent = "Entrar"; }
+  else { setMode("link"); store.set("enfora-pending-link", "1"); $("#loginMsg").textContent = "Escribe otra vez tu email para terminar de entrar."; $("#sendBtn").textContent = "Entrar"; }
 }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-logout]") && leaveOk()) { clean(); signOut(auth); } });
 const ICON_EXT = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ICON_OUT = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
