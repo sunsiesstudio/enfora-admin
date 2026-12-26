@@ -539,7 +539,7 @@ $("#saveBtn").addEventListener("click", doSave);
 document.addEventListener("click", (e) => { if (e.target.closest("[data-save]")) { e.preventDefault(); doSave(); } });
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
-const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
+const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",return:"Volver",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
 const TABS = () => [["home", "Inicio", ""], ["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Report"], ["lbi", "Índice", "Living Report"], ["lbx", "Señales", "Living Report"], ["d:undone", "Undone", "Demos"], ["d:sol-de-mar", "Sol de Mar", "Demos"], ["d:endins", "Endins", "Demos"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"]];
 function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = state.tab.startsWith("d:") ? SITE + state.tab.slice(2) + "/" + (state.demoPage || "index") + ".html" : SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
   const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
@@ -943,8 +943,8 @@ function editorToBody(el){
 }
 
 /* ---------- Pages ---------- */
-const PAGE_ORDER = ["index","discover","desire","book","anticipate","arrive","presence","brand-experience","complete-journey"];
-const PAGE_NAMES = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",presence:"Presencia digital","brand-experience":"Marca y experiencia digital","complete-journey":"El viaje completo"};
+const PAGE_ORDER = ["index","discover","desire","book","anticipate","arrive","return","presence","brand-experience","complete-journey"];
+const PAGE_NAMES = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",return:"Volver",presence:"Presencia digital","brand-experience":"Marca y experiencia digital","complete-journey":"El viaje completo"};
 let PAGE_FILES = null;
 const DEMO_PAGES = {
   "undone": [["index", "Inicio"], ["in-room", "Habitación"], ["my-stay", "Mi estancia"], ["invite", "Invitación"]],
