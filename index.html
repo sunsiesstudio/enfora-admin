@@ -332,6 +332,9 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ibd .ok{color:#2f5a3a;background:#e6f0e3}.ibd .warn{color:#8a2b1a;background:#fbe9e4}
 .ibd .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .ibext>.btn{justify-self:start}
+.sheet.ibed{bottom:auto;height:100dvh;background:var(--cream)}.ibed[hidden]{display:none}
+.sheet.ibed .sh-in{display:flex;flex-direction:column;height:100%;max-height:none;border-radius:0;box-shadow:none}
+.ibed .sh-top{flex:none}.ibed .inp{flex:1;min-height:0;resize:none;font:400 20px/1.5 var(--serif)!important}
 .hm{display:grid;gap:18px}
 .hm-hi span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--taupe)}
 .hm-hi h2{font:400 40px/1.05 var(--serif);margin:6px 0 0;color:var(--wine)}
@@ -1464,13 +1467,13 @@ async function lbInbox(openId){
     let draft, dSha, blk, curText = "";
     const loadDraft = async (slug) => {
       const dr = await api({action: "read", path: "content/livingbook/drafts/" + slug + ".json"}); draft = JSON.parse(dr.text); dSha = dr.sha;
-      blk = draft.blocks.find((b) => b.type === "text" && b.id === pl.block && slug === x.chapter) || draft.blocks.find((b) => b.type === "text");
+      blk = draft.blocks.find((b) => b.type === "text" && b.id === pl.block) || draft.blocks.find((b) => b.type === "text");
       curText = blk ? blk.text || "" : "";
     };
     try { await loadDraft(x.chapter); } catch (e) { failView(e, () => ibxDetail(x)); return; }
-    let chapter = x.chapter;
-    /* the proposed paragraph; if the chapter changed since, or another chapter is chosen, it goes in as a new paragraph */
-    let before = pl.before && curText.includes(pl.before) && chapter === x.chapter ? pl.before : "";
+    const chapter = x.chapter;
+    /* the proposed paragraph; if the chapter changed since, it goes in as a new paragraph */
+    const before = pl.before && curText.includes(pl.before) ? pl.before : "";
     let after = pl.after || x.text;
     const stale = pl.before && !before;
     const preview = () => {
@@ -1478,7 +1481,6 @@ async function lbInbox(openId){
       const html = before ? paras.map((p) => p === before ? ibxDiff(before, after) : esc(p)) : paras.map(esc).concat([ibxDiff("", after)]);
       return html.map((p) => `<p>${p}</p>`).join("");
     };
-    const chOpts = book.chapters.map((c) => `<option value="${esc(c.slug)}"${c.slug === chapter ? " selected" : ""}>${esc(c.n)} · ${esc(c.title)}</option>`).join("");
     view().innerHTML = `<div class="ibd">
       <button class="back" type="button" data-back>← Señales</button>
       <p class="ibmeta"><span>${esc(chName(x.chapter))}</span><span>${esc(x.received || "")}</span></p>
@@ -1497,13 +1499,12 @@ async function lbInbox(openId){
       </div>
       <div class="ibext">
         <span class="lab">Extracto para el report</span>
-        <p class="hint">Así quedaría en el capítulo. Lo nuevo va marcado.${stale ? " El texto del capítulo ha cambiado desde la propuesta, así que entraría como párrafo nuevo." : ""}</p>
+        ${stale ? `<p class="hint">El texto del capítulo ha cambiado desde la propuesta, así que entraría como párrafo nuevo.</p>` : ""}
         <div class="ibprev" id="ibPrev">${preview()}</div>
         <button class="btn ghost small" type="button" data-edit>Editar el texto nuevo</button>
-        <label class="field" hidden data-ed><span>Texto (inglés)</span><textarea class="inp" rows="6" data-f="after">${esc(after)}</textarea></label>
-        <label class="field"><span>Capítulo</span><select class="inp" data-f="chapter">${chOpts}</select></label>
       </div>
       <div class="acts"><button class="btn ghost small" type="button" data-no>Descartar</button><button class="btn ghost small" type="button" data-see>Verla en el capítulo</button><button class="btn small" type="button" data-yes>Añadir al capítulo</button></div>
+      <div class="sheet ibed" data-ed hidden><div class="sh-in"><div class="sh-top"><b class="sht">Texto (inglés)</b><button type="button" class="btn small" data-edok>Listo</button></div><textarea class="inp" data-f="after" aria-label="Texto (inglés)">${esc(after)}</textarea></div></div>
     </div>`;
     const V = view(), q = (f) => V.querySelector(`[data-f="${f}"]`);
     const yes = V.querySelector("[data-yes]"), no = V.querySelector("[data-no]");
@@ -1512,13 +1513,17 @@ async function lbInbox(openId){
     V.querySelectorAll("input[data-f]").forEach((i) => i.addEventListener("input", check)); check();
     V.querySelector("[data-back]").onclick = () => lbInbox();
     V.querySelector("[data-see]").onclick = () => { const c = book.chapters.find((z) => z.slug === x.chapter); if (c) { state.tab = "lb"; paintTabs(); lbChapter(c); } };
-    V.querySelector("[data-edit]").onclick = (e) => { V.querySelector("[data-ed]").hidden = false; e.target.hidden = true; q("after").focus(); };
+    /* the editor fills the screen, and follows the visible area so the phone keyboard never covers the text */
+    const ed = V.querySelector("[data-ed]"), vv = window.visualViewport;
+    const fit = () => { ed.style.top = vv.offsetTop + "px"; ed.style.height = vv.height + "px"; };
+    const edit = (on) => {
+      ed.hidden = !on; document.body.style.overflow = on ? "hidden" : "";
+      if (vv) ["resize", "scroll"].forEach((t) => vv[on ? "addEventListener" : "removeEventListener"](t, fit));
+      if (on) { if (vv) fit(); q("after").focus(); } else V.querySelector("[data-edit]").focus({preventScroll: true});
+    };
+    V.querySelector("[data-edit]").onclick = () => edit(true);
+    V.querySelector("[data-edok]").onclick = () => edit(false);
     q("after").addEventListener("input", () => { after = q("after").value; V.querySelector("#ibPrev").innerHTML = preview(); check(); });
-    q("chapter").addEventListener("change", async () => {
-      chapter = q("chapter").value; V.querySelector("#ibPrev").style.opacity = .4;
-      try { await loadDraft(chapter); before = chapter === x.chapter && pl.before && curText.includes(pl.before) ? pl.before : ""; if (!before && chapter !== x.chapter) after = x.text; q("after").value = after; V.querySelector("#ibPrev").innerHTML = preview(); } catch (e) { toast(errMsg(e), 6000); }
-      V.querySelector("#ibPrev").style.opacity = 1;
-    });
     const saveInbox = async (msg) => { const w = await api({action: "write", path: IBX_IN, sha: ibSha, content: JSON.stringify(ib, null, 2) + "\n", message: msg}); ibSha = w.sha; };
     no.onclick = async () => { no.disabled = yes.disabled = true; try { x.status = "discarded"; x.decided = new Date().toISOString().slice(0, 10); await saveInbox("Admin: Living Report · señal descartada"); toast("Descartada."); lbInbox(); } catch (e) { x.status = "pending"; no.disabled = false; check(); toast(errMsg(e), 6000); } };
     yes.onclick = async () => {
