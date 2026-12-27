@@ -332,6 +332,8 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ibd .ok{color:#2f5a3a;background:#e6f0e3}.ibd .warn{color:#8a2b1a;background:#fbe9e4}
 .ibd .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .ibext>.btn{justify-self:start}
+/* on a phone: the main action across the full width, the other two sharing the row below */
+@media (max-width:700px){.ibd .ibacts{display:grid;grid-template-columns:2fr 3fr}.ibacts .btn{width:100%;padding:0 8px;white-space:nowrap}.ibacts [data-yes]{grid-column:1/-1;order:-1;min-height:48px}}
 .sheet.ibed{bottom:auto;height:100dvh;background:var(--cream)}.ibed[hidden]{display:none}
 .sheet.ibed .sh-in{display:flex;flex-direction:column;height:100%;max-height:none;border-radius:0;box-shadow:none}
 .ibed .sh-top{flex:none}.ibed .inp{flex:1;min-height:0;resize:none;font:400 20px/1.5 var(--serif)!important}
@@ -1503,7 +1505,7 @@ async function lbInbox(openId){
         <div class="ibprev" id="ibPrev">${preview()}</div>
         <button class="btn ghost small" type="button" data-edit>Editar el texto nuevo</button>
       </div>
-      <div class="acts"><button class="btn ghost small" type="button" data-no>Descartar</button><button class="btn ghost small" type="button" data-see>Verla en el capítulo</button><button class="btn small" type="button" data-yes>Añadir al capítulo</button></div>
+      <div class="acts ibacts"><button class="btn ghost small" type="button" data-no>Descartar</button><button class="btn ghost small" type="button" data-see>Verla en el capítulo</button><button class="btn small" type="button" data-yes>Añadir al capítulo</button></div>
       <div class="sheet ibed" data-ed hidden><div class="sh-in"><div class="sh-top"><b class="sht">Texto (inglés)</b><button type="button" class="btn small" data-edok>Listo</button></div><textarea class="inp" data-f="after" aria-label="Texto (inglés)">${esc(after)}</textarea></div></div>
     </div>`;
     const V = view(), q = (f) => V.querySelector(`[data-f="${f}"]`);
