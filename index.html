@@ -189,8 +189,8 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .dr-top{flex:none;display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.dr-top img{height:30px}
 .dr-x{border:0;background:none;font-size:30px;line-height:1;color:var(--wine);cursor:pointer;width:40px;height:40px}
 .dr-nav{flex:none;display:flex;flex-direction:column;gap:2px}
-.dr-nav button{text-align:left;background:none;border:0;padding:10px 14px;border-radius:12px;font:400 28px/1.1 var(--serif);color:var(--deep);cursor:pointer}
-.dr-nav button[aria-current=true]{background:var(--paper);color:var(--wine)}
+.dr-nav button{text-align:left;background:none;border:0;padding:10px 0;font:400 28px/1.1 var(--serif);color:var(--deep);cursor:pointer}
+.dr-nav button[aria-current=true]{color:var(--rose);font-style:italic}
 .dr-foot{flex:none;margin-top:auto;padding-top:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dr-foot small{flex-basis:100%;color:var(--taupe);font-size:11px;margin-top:6px}
 .fmtw{margin:0 0 10px}
 .fmtw .fmt{margin:0}
@@ -259,8 +259,9 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .pdet{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}.pdet summary{cursor:pointer;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--rose);padding:6px 0 14px}
 .trbtn{display:inline-flex;align-items:center;gap:8px;margin:4px 0 0}
 .lbdot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;vertical-align:-1px;margin-right:4px}
-.hub{grid-template-columns:1fr auto;padding:16px 18px}.hub i{font:400 20px/1 var(--serif);color:var(--rose);font-style:normal}.hub small{display:block;margin-top:3px}.hubsep{margin:26px 4px 10px}
-.lbrow{align-items:center}.lbrow .lbdot{width:22px;height:22px;margin:0 6px 0 4px}
+.list.plain{gap:0}.list.plain .item{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 0}.list.plain .item b{font-size:24px}@media(hover:hover){.list.plain .item:hover b{color:var(--rose)}}
+.hub{grid-template-columns:1fr auto}.hub i{font:400 20px/1 var(--serif);color:var(--rose);font-style:normal}.hub small{display:block;margin-top:3px}.hubsep{margin:34px 0 4px}
+.item.lbrow{grid-template-columns:24px 1fr;align-items:center}.lbrow .lbdot{width:22px;height:22px;margin:0}
 .lbpub{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 18px}
 .lbchk{display:flex!important;gap:10px;align-items:flex-start}.lbchk input{margin-top:3px;flex:none}.lbchk span{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}.lbchk small{display:block;color:var(--taupe);font-size:11px;margin-top:3px}
 .lbblocks{display:grid;gap:12px;margin:18px 0}
@@ -1002,10 +1003,10 @@ const hubRow = (tab, title, note) => `<button class="item hub" type="button" dat
 const BACK_TO = {pages: "Editor", demos: "Demos", lb: "Report editor"};
 const backBtn = (tab) => `<button class="back" type="button" data-tab="${tab}">← ${BACK_TO[tab]}</button>`;
 function pagesHub(){
-  view().innerHTML = `<div class="list">${hubRow("p:index", "Home")}${hubRow("journal", "Journal", "Artículos y borradores")}${PAGE_ORDER.slice(1).concat(LEGAL_PAGES).map((k) => hubRow("p:" + k, PAGE_NAMES[k])).join("")}</div>
-    <p class="lbl hubsep">Marca</p><div class="list">${hubRow("brand", "Branding", "Colores y letras de toda la web")}</div>`;
+  view().innerHTML = `<div class="list plain">${hubRow("p:index", "Home")}${hubRow("journal", "Journal", "Artículos y borradores")}${PAGE_ORDER.slice(1).concat(LEGAL_PAGES).map((k) => hubRow("p:" + k, PAGE_NAMES[k])).join("")}</div>
+    <p class="lbl hubsep">Marca</p><div class="list plain">${hubRow("brand", "Branding", "Colores y letras de toda la web")}</div>`;
 }
-function demosHub(){ view().innerHTML = `<div class="list">${DEMOS.map(([k, t]) => hubRow("d:" + k, t, (DEMO_PAGES[k] || []).length > 1 ? DEMO_PAGES[k].length + " páginas" : "1 página")).join("")}</div>`; }
+function demosHub(){ view().innerHTML = `<div class="list plain">${DEMOS.map(([k, t]) => hubRow("d:" + k, t, (DEMO_PAGES[k] || []).length > 1 ? DEMO_PAGES[k].length + " páginas" : "1 página")).join("")}</div>`; }
 async function pagesList(open, opts){
   loading();
   const want = open || "index", path = "content/pages/" + want + ".json";
@@ -1611,8 +1612,8 @@ async function lbList(){
   document.body.classList.remove("pfull", "p1row");
   loading();
   let book; try { const r = await vapi({action: "read", path: "content/livingbook/book.json"}); book = JSON.parse(r.text); } catch (e) { failView(e, lbList); return; }
-  view().innerHTML = `<div class="list">${book.chapters.map((c) => `<button class="item lbrow" type="button" data-s="${esc(c.slug)}"><i class="lbdot" style="background:${esc(c.color)}"></i><span><b>${esc(c.n)} · ${esc(c.title)}</b><small>${c.closed && c.closed.date ? "Cerrado" : esc(c.dek || "")}</small></span></button>`).join("")}</div>
-    <p class="lbl hubsep">Marca</p><div class="list">${hubRow("lbi", "Branding del report", "Títulos, portada, fotos y colores de los capítulos")}</div>`;
+  view().innerHTML = `<div class="list plain">${book.chapters.map((c) => `<button class="item lbrow" type="button" data-s="${esc(c.slug)}"><i class="lbdot" style="background:${esc(c.color)}"></i><span><b>${esc(c.n)} · ${esc(c.title)}</b><small>${c.closed && c.closed.date ? "Cerrado" : esc(c.dek || "")}</small></span></button>`).join("")}</div>
+    <p class="lbl hubsep">Marca</p><div class="list plain">${hubRow("lbi", "Branding del report", "Títulos, portada, fotos y colores de los capítulos")}</div>`;
   view().querySelectorAll(".lbrow").forEach((b) => b.onclick = () => lbChapter(book.chapters.find((c) => c.slug === b.dataset.s)));
 }
 /* ---------- Living Report: edit a chapter on top of the page, with proposed signals underlined until accepted ---------- */
