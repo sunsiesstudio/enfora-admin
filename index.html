@@ -557,8 +557,29 @@ function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.h
   const dn = $(".dr-nav"); if (dn) { dn.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-current="${t === parentTab(state.tab)}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
   if (e.target.closest("[data-close]") || e.target.id === "drawer" || e.target.closest("[data-tab]")) $("#drawer").hidden = true; });
+/* the browser's back gesture: each screen is an entry in the history, with how to open it again */
+let trail = [], pos = -1, skipPop = false, navId = 0;
+function at(key, run){
+  if (pos >= 0 && trail[pos].key === key) return;
+  navId++;
+  if (pos > 0 && trail[pos - 1].key === key) { pos--; skipPop = true; history.back(); return; } // «← Editor» is the same as going back
+  const e = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key, tab: state.tab, run};
+  trail = trail.slice(0, pos + 1); trail.push(e); pos = trail.length - 1;
+  history[pos ? "pushState" : "replaceState"]({id: e.id, tab: e.tab}, "");
+}
+addEventListener("popstate", (ev) => {
+  if (skipPop) { skipPop = false; return; }
+  if (!ev.state || !ev.state.id || pos < 0) return;
+  const to = trail.findIndex((e) => e.id === ev.state.id);
+  if (!leaveOk()) { if (to >= 0) { skipPop = true; history.go(pos - to); } return; }
+  clean(); navId++; $("#drawer").hidden = true;
+  if (to < 0) { trail = []; pos = -1; show(ev.state.tab || "home"); return; } // an entry from before reloading the page
+  pos = to; state.tab = trail[to].tab; document.body.classList.remove("pfull", "p1row"); paintTabs(); trail[to].run();
+});
+// loads the data of a screen; if you have already gone somewhere else, the late answer is ignored
+const vapi = async (...a) => { const n = navId, gone = new Promise(() => {}); try { const r = await api(...a); return n === navId ? r : gone; } catch (e) { if (n !== navId) return gone; throw e; } };
 function show(tab){
-  state.tab = tab; document.body.classList.remove("pfull", "p1row"); paintTabs();
+  state.tab = tab; at(tab, () => show(tab)); document.body.classList.remove("pfull", "p1row"); paintTabs();
   if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else if (tab.startsWith("d:")) demoEdit(tab.slice(2), "index"); else ({home: homeView, pages: pagesHub, demos: demosHub, journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex, lbx: lbInbox})[tab]();
 }
 const view = () => $("#view");
@@ -611,14 +632,16 @@ async function loadFrame(frame, url, css, onLoad){
   frame.srcdoc = html;
 }
 async function journalList(){
+  at("journal", journalList);
   document.body.classList.remove("pfull", "p1row");
   loading();
-  try { JFILES = (await api({action: "list", path: "blog/posts"}, 45000)).files.filter((f) => f.json); }
+  try { JFILES = (await vapi({action: "list", path: "blog/posts"}, 45000)).files.filter((f) => f.json); }
   catch (e) { failView(e, journalList); return; }
   JFILES.sort((a, b) => (b.json.date || "").localeCompare(a.json.date || "") || (b.json.order || 0) - (a.json.order || 0));
   journalView();
 }
 function journalView(){
+  at("journal", journalList);
   document.body.classList.remove("pfull", "p1row");
   const today = new Date().toISOString().slice(0, 10);
   view().innerHTML = `${backBtn("pages")}<div class="head jtop"><button class="btn" id="newPost" type="button">+ Nuevo artículo</button></div>
@@ -641,6 +664,7 @@ function journalOnWeb(){
   });
 }
 function draftsList(list){
+  at("journal:drafts", () => draftsList(list));
   document.body.classList.remove("pfull");
   view().innerHTML = `<button class="back" type="button">← Journal</button><div class="head"><div><span class="lbl">Journal</span><h2>Borradores <em>y programados.</em></h2></div></div>
   <p class="hint" style="margin:-8px 0 16px">Todavía no están en la web, así que se editan aquí. Cuando quites «Borrador» y llegue su fecha, aparecerán en el Journal.</p>
@@ -650,6 +674,7 @@ function draftsList(list){
 }
 const GEAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 function postView(file){
+  at("post:" + file.path, () => postView(file));
   const L = curLang();
   const p = structuredClone(file.json); let sha = file.sha;
   const save = async () => { const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(p), message: "Admin: edita artículo " + p.slug}); sha = r.sha; file.sha = sha; file.json = structuredClone(p); };
@@ -735,6 +760,7 @@ function postView(file){
 }
 
 function postEdit(file){
+  at("edit:" + (file ? file.path : "new"), () => postEdit(file));
   const isNew = !file;
   const p = file ? structuredClone(file.json) : {slug: "", date: new Date().toISOString().slice(0,10), cat: "studio", img: "", read: 4, draft: true,
     es: {title: "", dek: "", body: ""}, en: {title: "", dek: "", body: ""}, ca: {title: "", dek: "", body: ""}};
@@ -964,9 +990,10 @@ const DEMO_PAGES = {
   "endins": [["index", "Inicio"], ["invitacio", "Invitación"], ["la-meva-estada", "Mi estancia"], ["a-lhabitacio", "Habitación"], ["vila", "Vila"], ["rovira", "Rovira"], ["sol", "Sol"], ["nord", "Nord"], ["diamant", "Diamant"], ["llibertat", "Llibertat"], ["revolucio", "Revolució"], ["virreina", "Virreina"]],
 };
 async function demoEdit(demo, page){
+  at("d:" + demo + (page === "index" ? "" : ":" + page), () => demoEdit(demo, page));
   loading(); state.demoPage = page; paintTabs();
   const path = "content/demos/" + demo + "/" + page + ".json";
-  let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, () => demoEdit(demo, page)); return; }
+  let r; try { r = await vapi({action: "read", path}); } catch (e) { failView(e, () => demoEdit(demo, page)); return; }
   const pages = DEMO_PAGES[demo] || [["index", "Inicio"]];
   pageEdit({path, sha: r.sha, json: JSON.parse(r.text)}, tabName("d:" + demo), {demo, page, pages});
 }
@@ -982,7 +1009,7 @@ function demosHub(){ view().innerHTML = `<div class="list">${DEMOS.map(([k, t]) 
 async function pagesList(open, opts){
   loading();
   const want = open || "index", path = "content/pages/" + want + ".json";
-  let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, () => pagesList(open, opts)); return; }
+  let r; try { r = await vapi({action: "read", path}); } catch (e) { failView(e, () => pagesList(open, opts)); return; }
   pageEdit({path, sha: r.sha, json: JSON.parse(r.text)}, PAGE_NAMES[want] || want, opts || {});
 }
 function siteImg(src){ src = (src || "").replace(/^\//, ""); return (src.startsWith("img/uploads/") ? RAW : SITE) + src; }
@@ -1280,7 +1307,7 @@ async function statsView(days){
   days = days || +store.get("enfora-admin-days") || 28; store.set("enfora-admin-days", days);
   loading();
   let r;
-  try { r = await api({action: "stats", days}, 40000); }
+  try { r = await vapi({action: "stats", days}, 40000); }
   catch (e) {
     const m = errMsg(e);
     if (/conectar Google Analytics|PERMISSION|permission|disabled|has not been used|not been enabled/i.test(String(e && e.message))) {
@@ -1402,7 +1429,7 @@ async function homeView(){
       V.querySelector('.hm-all[data-go="messages"]').hidden = !items.length;
       if (!items.length) { box.innerHTML = `<p class="hm-empty">Aún no hay mensajes del formulario de la web.</p>`; return; }
       box.innerHTML = items.slice(0, 4).map((m) => `<button class="hm-row${m.read ? "" : " new"}" type="button" data-id="${esc(m.id)}"><span class="hm-meta">${esc(fmtDate(m.createdAt))}${m.place ? " · " + esc(m.place) : ""}</span><b>${esc(m.name || m.email || "Sin nombre")}</b><span class="hm-ex">${esc(String(m.message || "").slice(0, 110))}</span></button>`).join("");
-      box.querySelectorAll(".hm-row").forEach((el) => el.onclick = () => { state.tab = "messages"; paintTabs(); messagesView(el.dataset.id); });
+      box.querySelectorAll(".hm-row").forEach((el) => el.onclick = () => { state.tab = "messages"; at("messages", () => show("messages")); paintTabs(); messagesView(el.dataset.id); });
     } catch (e) { box.innerHTML = `<p class="hm-empty">Los mensajes aún no están activados. <button class="lnk" type="button" data-go2>Ver cómo</button></p>`; box.querySelector("[data-go2]").onclick = () => show("messages"); }
   })();
 }
@@ -1410,6 +1437,7 @@ async function homeView(){
 const IBX_IN = "content/livingbook/inbox.json";
 /* a signal added by hand: it goes to the inbox like the daily ones, and is accepted or discarded on the chapter */
 async function lbSignalNew(){
+  at("sig:new", lbSignalNew);
   document.body.classList.remove("pfull", "p1row");
   loading();
   let book; try { book = JSON.parse((await api({action: "read", path: "content/livingbook/book.json"})).text); } catch (e) { failView(e, lbSignalNew); return; }
@@ -1460,11 +1488,12 @@ const ibxDiff = (a, b) => {
 const srcLink = (s) => s.url ? `<a class="ibgo" href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="Abrir la fuente" title="Abrir la fuente">${ICON_EXT}</a>` : "";
 const srcChecked = (s) => { const c = s.caveat ?? s.note; return `<p class="ok">✓ Coincide con la fuente</p>${c ? `<p class="ibcav"><b>Ten en cuenta</b>${esc(c)}</p>` : ""}`; };
 async function lbInbox(openId){
+  at(openId ? "sig:" + openId : "lbx", () => lbInbox(openId));
   document.body.classList.remove("pfull", "p1row");
   loading();
   let ib, ibSha, book;
   try {
-    const [r, b] = await Promise.all([api({action: "read", path: IBX_IN}), api({action: "read", path: "content/livingbook/book.json"})]);
+    const [r, b] = await Promise.all([vapi({action: "read", path: IBX_IN}), vapi({action: "read", path: "content/livingbook/book.json"})]);
     ib = JSON.parse(r.text); ibSha = r.sha; book = JSON.parse(b.text);
   } catch (e) { failView(e, lbInbox); return; }
   ib.items = ib.items || [];
@@ -1482,6 +1511,7 @@ async function lbInbox(openId){
   view().querySelectorAll(".ibrow").forEach((el) => el.onclick = () => ibxDetail(pend.find((i) => i.id === el.dataset.id)));
 
   async function ibxDetail(x){
+    at("sig:" + x.id, () => lbInbox(x.id));
     scrollTo(0, 0); loading();
     const s = x.source || {};
     const pl = x.place || {};
@@ -1577,9 +1607,10 @@ async function lbInbox(openId){
   }
 }
 async function lbList(){
+  at("lb", lbList);
   document.body.classList.remove("pfull", "p1row");
   loading();
-  let book; try { const r = await api({action: "read", path: "content/livingbook/book.json"}); book = JSON.parse(r.text); } catch (e) { failView(e, lbList); return; }
+  let book; try { const r = await vapi({action: "read", path: "content/livingbook/book.json"}); book = JSON.parse(r.text); } catch (e) { failView(e, lbList); return; }
   view().innerHTML = `<div class="list">${book.chapters.map((c) => `<button class="item lbrow" type="button" data-s="${esc(c.slug)}"><i class="lbdot" style="background:${esc(c.color)}"></i><span><b>${esc(c.n)} · ${esc(c.title)}</b><small>${c.closed && c.closed.date ? "Cerrado" : esc(c.dek || "")}</small></span></button>`).join("")}</div>
     <p class="lbl hubsep">Marca</p><div class="list">${hubRow("lbi", "Branding del report", "Títulos, portada, fotos y colores de los capítulos")}</div>`;
   view().querySelectorAll(".lbrow").forEach((b) => b.onclick = () => lbChapter(book.chapters.find((c) => c.slug === b.dataset.s)));
@@ -1596,13 +1627,14 @@ const LB_FRAME_CSS = `#ec{display:none!important}.revnote,.pager,.versions,.cmp{
 const LB_STATE_TITLES = {know: "What we know", observing: "What we are observing", questions: "Open questions"};
 
 async function lbChapter(ch){
+  at("ch:" + ch.slug, () => lbChapter(ch));
   document.body.classList.remove("pfull", "p1row");
   loading();
   const path = "content/livingbook/drafts/" + ch.slug + ".json";
   let d, sha, ib, ibSha, reg = {sources: []}, html = "";
   try {
     const [r, i, s, h] = await Promise.all([
-      api({action: "read", path}), api({action: "read", path: IBX_IN}).catch(() => null), api({action: "read", path: "content/livingbook/sources.json"}).catch(() => null),
+      vapi({action: "read", path}), vapi({action: "read", path: IBX_IN}).catch(() => null), api({action: "read", path: "content/livingbook/sources.json"}).catch(() => null),
       fetch(SITE + "livingreport/" + ch.slug + "/", {cache: "no-store"}).then((x) => x.ok ? x.text() : "").catch(() => "")]);
     d = JSON.parse(r.text); sha = r.sha; d.blocks = d.blocks || [];
     if (i) { ib = JSON.parse(i.text); ibSha = i.sha; } else ib = {items: []};
@@ -1846,9 +1878,10 @@ async function lbChapter(ch){
 }
 
 async function lbBlocks(ch){
+  at("blocks:" + ch.slug, () => lbBlocks(ch));
   loading();
   const path = "content/livingbook/drafts/" + ch.slug + ".json";
-  let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, () => lbChapter(ch)); return; }
+  let r; try { r = await vapi({action: "read", path}); } catch (e) { failView(e, () => lbChapter(ch)); return; }
   const d = JSON.parse(r.text); let sha = r.sha; d.blocks = d.blocks || [];
   const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Report · " + ch.slug + (d.publish ? " (publicar)" : "")}); sha = w.sha;
     if (d.publish) { toast("Publicando la revisión nueva… sale en la web en unos minutos.", 5000); d.publish = false; render(); } };
@@ -1895,7 +1928,7 @@ async function lbIndex(){
   document.body.classList.remove("pfull", "p1row");
   loading();
   const path = "content/livingbook/book.json";
-  let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, lbIndex); return; }
+  let r; try { r = await vapi({action: "read", path}); } catch (e) { failView(e, lbIndex); return; }
   const d = JSON.parse(r.text); let sha = r.sha;
   const known = new Set(d.chapters.map((c) => c.slug));
   const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Report · índice"}); sha = w.sha; d.chapters.forEach((c) => known.add(c.slug)); };
@@ -1941,7 +1974,7 @@ const loadedFonts = new Set();
 function loadPreviewFont(n){ if (!n || loadedFonts.has(n)) return; loadedFonts.add(n); const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + n.replace(/ /g, "+") + ":ital@0;1&display=swap"; document.head.append(l); }
 async function brandEdit(){
   loading();
-  let r; try { r = await api({action: "read", path: "content/theme.json"}); } catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
+  let r; try { r = await vapi({action: "read", path: "content/theme.json"}); } catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
   const t = JSON.parse(r.text); let sha = r.sha;
   const mark = () => setDirty(async () => { const w = await api({action: "write", path: "content/theme.json", sha, content: JSON.stringify(t), message: "Admin: edita la marca"}); sha = w.sha; });
   view().innerHTML = `${backBtn("pages")}
