@@ -229,7 +229,10 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .mh time{font-size:11px;color:var(--taupe);white-space:nowrap}
 .mb{padding:0 16px 16px 37px}.mm{margin:0 0 14px;line-height:1.6}
 .mb dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:12px;margin:0 0 14px}.mb dt{color:var(--taupe)}.mb dd{margin:0;word-break:break-word}
-.ma{display:flex;flex-wrap:wrap;gap:8px}
+/* Responder is the one button; the other two are quiet text, with Borrar apart on the right. On a phone Responder takes the full width */
+.ma{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}.ma .btn{min-height:44px;padding:0 26px}
+.mq{border:0;background:none;padding:0;min-height:44px;font:400 12px/1 var(--sans);color:var(--taupe);cursor:pointer}.mq.danger{margin-left:auto;color:#9E2B2B}
+@media (max-width:700px){.ma .btn{flex:1 0 100%;min-height:48px}}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 12px}.kpis div{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px}
 .kpis b{display:block;font:400 34px/1 var(--serif);color:var(--deep);font-weight:400}.kpis span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
 @media(max-width:640px){.kpis{grid-template-columns:1fr 1fr}}
@@ -1248,7 +1251,7 @@ async function messagesView(openId){
     <div class="mb" hidden>
       <p class="mm">${esc(m.message || "(sin mensaje)").replace(/\n/g, "<br>")}</p>
       <dl>${m.email ? `<dt>Email</dt><dd><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></dd>` : ""}${m.place ? `<dt>Alojamiento</dt><dd>${esc(m.place)}</dd>` : ""}${m.website ? `<dt>Web</dt><dd><a href="${esc(/^https?:/.test(m.website) ? m.website : "https://" + m.website)}" target="_blank" rel="noopener">${esc(m.website)}</a></dd>` : ""}${m.help ? `<dt>Le interesa</dt><dd>${esc(m.help)}</dd>` : ""}${m.language ? `<dt>Idioma</dt><dd>${esc(m.language)}</dd>` : ""}</dl>
-      <div class="ma"><a class="btn small" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Enfora Studio · " + (m.place || m.name))}">Responder</a><button class="btn ghost small" type="button" data-unread>Marcar como no leído</button><button class="btn ghost small danger" type="button" data-del>Borrar</button></div>
+      <div class="ma"><a class="btn small" href="mailto:${esc(m.email)}?subject=${encodeURIComponent("Enfora Studio · " + (m.place || m.name))}">Responder</a><button class="mq" type="button" data-unread>Marcar como no leído</button><button class="mq danger" type="button" data-del>Borrar</button></div>
     </div></article>`).join("")}</div>`;
   view().querySelectorAll(".msg").forEach((el) => {
     const m = items[+el.dataset.i];
