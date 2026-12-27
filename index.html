@@ -104,7 +104,7 @@ input[type=date].inp{-webkit-appearance:none;appearance:none;display:block;text-
 .danger{color:#9E2B2B;border-color:#9E2B2B}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
-@media(max-width:560px){.who #whoEmail{display:none}.item{grid-template-columns:56px 1fr}.item img{width:56px;height:44px}.item .tag{grid-column:2;justify-self:start}}
+@media(max-width:560px){.who #whoEmail{display:none}.top .who .act{width:36px;padding:0;justify-content:center}.top .who .act span{display:none}.item{grid-template-columns:56px 1fr}.item img{width:56px;height:44px}.item .tag{grid-column:2;justify-self:start}}
 
 /* visual editors */
 .rte{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;outline:none;font:300 16px/1.7 Georgia,"Times New Roman",serif;color:var(--ink);min-height:46px;overflow-wrap:anywhere}
@@ -183,15 +183,15 @@ body.pfull.p1row main{padding-top:68px}body.pfull.p1row .pe[data-m=prev] .pv{top
 .mbtn b{font:400 22px/1 var(--serif);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-right:auto;opacity:.9}
 @media(max-width:560px){.hlogo{display:none}}
-.pr1 .sp{flex:1}
+.pr1:has(.dsel) .curname{display:none}.pr1 .sp{flex:1}.pback{order:-1;flex:none;width:36px;height:40px;border:0;background:none;color:var(--wine);font:400 22px/1 var(--serif);cursor:pointer}
 .drawer{position:fixed;inset:0;z-index:40;background:rgba(46,31,26,.35);display:flex}
-.dr-in{width:min(320px,84vw);height:100%;background:var(--cream);display:flex;flex-direction:column;padding:18px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:12px 0 40px rgba(0,0,0,.18)}
-.dr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.dr-top img{height:30px}
+.dr-in{width:min(320px,84vw);height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--cream);display:flex;flex-direction:column;padding:18px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:12px 0 40px rgba(0,0,0,.18)}
+.dr-top{flex:none;display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.dr-top img{height:30px}
 .dr-x{border:0;background:none;font-size:30px;line-height:1;color:var(--wine);cursor:pointer;width:40px;height:40px}
-.dr-nav{display:flex;flex-direction:column;gap:2px}.dr-g{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--rose);margin:18px 14px 6px}.dr-g:first-child{margin-top:0}
+.dr-nav{flex:none;display:flex;flex-direction:column;gap:2px}
 .dr-nav button{text-align:left;background:none;border:0;padding:10px 14px;border-radius:12px;font:400 28px/1.1 var(--serif);color:var(--deep);cursor:pointer}
 .dr-nav button[aria-current=true]{background:var(--paper);color:var(--wine)}
-.dr-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dr-foot small{flex-basis:100%;color:var(--taupe);font-size:11px;margin-top:6px}
+.dr-foot{flex:none;margin-top:auto;padding-top:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dr-foot small{flex-basis:100%;color:var(--taupe);font-size:11px;margin-top:6px}
 .fmtw{margin:0 0 10px}
 .fmtw .fmt{margin:0}
 .fmtw .fmt button{flex:1;min-height:46px;padding:0;gap:0}
@@ -259,6 +259,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .pdet{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}.pdet summary{cursor:pointer;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--rose);padding:6px 0 14px}
 .trbtn{display:inline-flex;align-items:center;gap:8px;margin:4px 0 0}
 .lbdot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;vertical-align:-1px;margin-right:4px}
+.hub{grid-template-columns:1fr auto;padding:16px 18px}.hub i{font:400 20px/1 var(--serif);color:var(--rose);font-style:normal}.hub small{display:block;margin-top:3px}.hubsep{margin:26px 4px 10px}
 .lbrow{align-items:center}.lbrow .lbdot{width:22px;height:22px;margin:0 6px 0 4px}
 .lbpub{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 18px}
 .lbchk{display:flex!important;gap:10px;align-items:flex-start}.lbchk input{margin-top:3px;flex:none}.lbchk span{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}.lbchk small{display:block;color:var(--taupe);font-size:11px;margin-top:3px}
@@ -407,7 +408,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
     <div class="row">
       <button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname">Home</b></button>
       <img class="hlogo" src="https://enforastudio.com/img/logo.svg" alt="Enfora Studio">
-      <div class="who"><a class="act" data-web href="https://enforastudio.com/es/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ver web</span></a></div>
+      <div class="who"><a class="act" data-web href="https://enforastudio.com/es/" target="_blank" rel="noopener" aria-label="Ver la web"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ver web</span></a></div>
     </div>
   </header>
   <div class="drawer" id="drawer" hidden><div class="dr-in" role="dialog" aria-label="Menú">
@@ -546,16 +547,19 @@ $("#saveBtn").addEventListener("click", doSave);
 document.addEventListener("click", (e) => { if (e.target.closest("[data-save]")) { e.preventDefault(); doSave(); } });
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
-const PAGE_SHORT = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",return:"Volver",presence:"Presencia digital","brand-experience":"Marca y experiencia","complete-journey":"Viaje completo"};
-const TABS = () => [["home", "Inicio", ""], ["p:index", "Home", "Editor"], ["journal", "Journal", "Editor"], ["lb", "Capítulos", "Living Report"], ["lbi", "Índice", "Living Report"], ["lbx", "Señales", "Living Report"], ["d:undone", "Undone", "Demos"], ["d:sol-de-mar", "Sol de Mar", "Demos"], ["d:endins", "Endins", "Demos"], ["brand", "Branding", "Marca"], ["messages", "Mensajes", "Actividad"], ["stats", "Estadísticas", "Actividad"]];
-function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = state.tab.startsWith("d:") ? SITE + state.tab.slice(2) + "/" + (state.demoPage || "index") + ".html" : SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : "")); const cur = TABS().find(([t]) => t === state.tab); document.querySelectorAll(".curname").forEach((n) => n.textContent = cur ? cur[1] : "");
-  const dn = $(".dr-nav"); if (dn) { let g = ""; dn.innerHTML = TABS().map(([t, l, grp]) => (grp !== g ? `<span class="dr-g">${g = grp}</span>` : "") + `<button type="button" data-tab="${t}" aria-current="${t === state.tab}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
+// the menu: a few sections; Editor, Report editor and Demos open a list to choose from
+const TABS = () => [["home", "Inicio"], ["pages", "Editor"], ["lb", "Report editor"], ["lbx", "Signals inbox"], ["demos", "Demos"], ["messages", "Mensajes"], ["stats", "Estadísticas"]];
+const DEMOS = [["undone", "Undone"], ["sol-de-mar", "Sol de Mar"], ["endins", "Endins"]];
+const parentTab = (t) => t.startsWith("p:") || t === "journal" || t === "brand" ? "pages" : t.startsWith("d:") ? "demos" : t === "lbi" ? "lb" : t;
+const tabName = (t) => t.startsWith("p:") ? PAGE_NAMES[t.slice(2)] || t.slice(2) : t.startsWith("d:") ? (DEMOS.find(([k]) => k === t.slice(2)) || [0, t.slice(2)])[1]
+  : {journal: "Journal", brand: "Branding", lbi: "Branding"}[t] || (TABS().find(([k]) => k === t) || [0, ""])[1];
+function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = state.tab.startsWith("d:") ? SITE + state.tab.slice(2) + "/" + (state.demoPage || "index") + ".html" : state.tab === "lb" || state.tab === "lbi" ? SITE + "livingreport/" : SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : state.tab.startsWith("p:") && state.tab !== "p:index" ? state.tab.slice(2) + ".html" : "")); document.querySelectorAll(".curname").forEach((n) => n.textContent = tabName(state.tab));
+  const dn = $(".dr-nav"); if (dn) { dn.innerHTML = TABS().map(([t, l]) => `<button type="button" data-tab="${t}" aria-current="${t === parentTab(state.tab)}">${l}${t === "messages" && state.unread ? `<i class="badge">${state.unread}</i>` : ""}</button>`).join(""); } }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-menu]")) { $("#drawer").hidden = false; return; }
   if (e.target.closest("[data-close]") || e.target.id === "drawer" || e.target.closest("[data-tab]")) $("#drawer").hidden = true; });
 function show(tab){
-  if (tab === "pages") tab = "p:index";
   state.tab = tab; document.body.classList.remove("pfull", "p1row"); paintTabs();
-  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else if (tab.startsWith("d:")) demoEdit(tab.slice(2), "index"); else ({home: homeView, journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex, lbx: lbInbox})[tab]();
+  if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else if (tab.startsWith("d:")) demoEdit(tab.slice(2), "index"); else ({home: homeView, pages: pagesHub, demos: demosHub, journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex, lbx: lbInbox})[tab]();
 }
 const view = () => $("#view");
 const loading = () => { view().innerHTML = '<p class="empty"><span class="spin"></span>&nbsp; Cargando…</p>'; };
@@ -617,7 +621,7 @@ async function journalList(){
 function journalView(){
   document.body.classList.remove("pfull", "p1row");
   const today = new Date().toISOString().slice(0, 10);
-  view().innerHTML = `<div class="head jtop"><button class="btn" id="newPost" type="button">+ Nuevo artículo</button></div>
+  view().innerHTML = `${backBtn("pages")}<div class="head jtop"><button class="btn" id="newPost" type="button">+ Nuevo artículo</button></div>
   <div class="list">${JFILES.map((f, i) => `<button class="item" type="button" data-i="${i}"><img src="${esc(imgUrl(f.json.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.json.es && f.json.es.title || f.json.slug)}</b><small>${esc(f.json.date)} · ${esc(CATS[f.json.cat] || f.json.cat || "")}</small></span>${f.json.draft ? '<span class="tag">Borrador</span>' : ((f.json.date || "") > today ? '<span class="tag">Programado</span>' : "")}</button>`).join("")}</div>`;
   view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => { const f = JFILES[+b.dataset.i]; const live = !f.json.draft && (f.json.date || "") <= today; live ? postView(f) : postEdit(f); }));
   $("#newPost").addEventListener("click", () => postEdit(null));
@@ -951,7 +955,8 @@ function editorToBody(el){
 
 /* ---------- Pages ---------- */
 const PAGE_ORDER = ["index","discover","desire","book","anticipate","arrive","return","presence","brand-experience","complete-journey"];
-const PAGE_NAMES = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",return:"Volver",presence:"Presencia digital","brand-experience":"Marca y experiencia digital","complete-journey":"El viaje completo"};
+const PAGE_NAMES = {index:"Home",discover:"Descubrir",desire:"Desear",book:"Reservar",anticipate:"Anticipar",arrive:"Llegar",return:"Volver",presence:"Presencia digital","brand-experience":"Marca y experiencia digital","complete-journey":"El viaje completo",privacy:"Privacidad y cookies",legal:"Aviso legal"};
+const LEGAL_PAGES = ["privacy","legal"];
 let PAGE_FILES = null;
 const DEMO_PAGES = {
   "undone": [["index", "Inicio"], ["in-room", "Habitación"], ["my-stay", "Mi estancia"], ["invite", "Invitación"]],
@@ -963,8 +968,17 @@ async function demoEdit(demo, page){
   const path = "content/demos/" + demo + "/" + page + ".json";
   let r; try { r = await api({action: "read", path}); } catch (e) { failView(e, () => demoEdit(demo, page)); return; }
   const pages = DEMO_PAGES[demo] || [["index", "Inicio"]];
-  pageEdit({path, sha: r.sha, json: JSON.parse(r.text)}, (TABS().find(([t]) => t === "d:" + demo) || [0, demo])[1], {demo, page, pages});
+  pageEdit({path, sha: r.sha, json: JSON.parse(r.text)}, tabName("d:" + demo), {demo, page, pages});
 }
+/* lists to choose from: every page of the website (Branding below), and the demo hotels */
+const hubRow = (tab, title, note) => `<button class="item hub" type="button" data-tab="${tab}"><span><b>${esc(title)}</b>${note ? `<small>${esc(note)}</small>` : ""}</span><i aria-hidden="true">→</i></button>`;
+const BACK_TO = {pages: "Editor", demos: "Demos", lb: "Report editor"};
+const backBtn = (tab) => `<button class="back" type="button" data-tab="${tab}">← ${BACK_TO[tab]}</button>`;
+function pagesHub(){
+  view().innerHTML = `<div class="list">${hubRow("p:index", "Home")}${hubRow("journal", "Journal", "Artículos y borradores")}${PAGE_ORDER.slice(1).concat(LEGAL_PAGES).map((k) => hubRow("p:" + k, PAGE_NAMES[k])).join("")}</div>
+    <p class="lbl hubsep">Marca</p><div class="list">${hubRow("brand", "Branding", "Colores y letras de toda la web")}</div>`;
+}
+function demosHub(){ view().innerHTML = `<div class="list">${DEMOS.map(([k, t]) => hubRow("d:" + k, t, (DEMO_PAGES[k] || []).length > 1 ? DEMO_PAGES[k].length + " páginas" : "1 página")).join("")}</div>`; }
 async function pagesList(open, opts){
   loading();
   const want = open || "index", path = "content/pages/" + want + ".json";
@@ -981,7 +995,7 @@ function pageEdit(file, name, opts = {}){
     ["en", "es", "ca"].forEach((l) => { const o = plain(b[l]), n = plain(t[l]); if (o && n && o !== n && o.length <= 40 && !/[.!?]$/.test(o)) out.push({l, o, n, key: t.key}); }); }); return out; };
   const swap = (val, o, n) => plain(val) === o ? String(val).replace(o, n) === String(val) ? n : String(val).replace(o, n) : val;
   const saveFn = async () => {
-    const rn = d.demo ? [] : renames();
+    const rn = d.demo || LEGAL_PAGES.some((k) => file.path.endsWith("/" + k + ".json")) ? [] : renames();
     rn.forEach(({l, o, n, key}) => d.texts.forEach((t) => { if (t.key !== key) t[l] = swap(t[l], o, n); }));
     const r = await api({action: "write", path: file.path, sha, content: JSON.stringify(d), message: "Admin: edita " + name}); sha = r.sha;
     if (rn.length) {
@@ -1005,7 +1019,7 @@ function pageEdit(file, name, opts = {}){
   let secs = [], cur = -1;
   if (!wide) document.body.classList.add("pfull", "p1row");
   const demoSel = () => `<select class="dsel" aria-label="Página">${opts.pages.map(([k, t]) => `<option value="${k}"${k === opts.page ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
-  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname"></b></button>${opts.pages && opts.pages.length > 1 ? demoSel() : ""}<span class="sp"></span><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["ca","CA"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>${actBtns()}</div><span id="ptS" hidden></span></div>`}<div class="head"><div><span class="lbl">${opts.demo ? "Demo" : "Página"}</span><h2>${esc(name)}</h2>${wide && opts.pages && opts.pages.length > 1 ? demoSel() : ""}</div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["ca","CA"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
+  view().innerHTML = `${wide ? "" : `<div class="ptop"><div class="pr1"><button class="mbtn" type="button" data-menu aria-label="Abrir menú"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b class="curname"></b></button><button class="pback" type="button" data-tab="${opts.demo ? "demos" : "pages"}" aria-label="Volver a ${opts.demo ? "Demos" : "Editor"}">←</button>${opts.pages && opts.pages.length > 1 ? demoSel() : ""}<span class="sp"></span><div class="lsw" id="lsw2" role="group" aria-label="Idioma">${[["es","ES"],["ca","CA"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div>${actBtns()}</div><span id="ptS" hidden></span></div>`}<div class="head"><div>${backBtn(opts.demo ? "demos" : "pages")}<h2>${esc(name)}</h2>${wide && opts.pages && opts.pages.length > 1 ? demoSel() : ""}</div><div class="lsw" id="lsw" role="group" aria-label="Idioma">${[["es","ES"],["ca","CA"],["en","EN"]].map(([k,t]) => `<button type="button" data-l="${k}" aria-pressed="${k === L}">${t}</button>`).join("")}</div></div>
     ${wide ? "" : `<div class="langs" id="pm"><button type="button" data-m="secs">Secciones</button><button type="button" data-m="prev">Sobre la web</button></div>`}
     <div class="pe" data-m="prev"><div class="pv"><iframe id="pvF" title="Vista previa" sandbox="allow-scripts allow-same-origin"></iframe><p class="pvh">Toca un texto para escribir encima, o una foto para cambiarla.</p></div>
     <div id="secs"><p class="empty"><span class="spin"></span>&nbsp; Ordenando por secciones…</p></div></div>
@@ -1352,7 +1366,7 @@ async function homeView(){
   const today = new Date().toLocaleDateString("es-ES", {weekday: "long", day: "numeric", month: "long"});
   view().innerHTML = `<div class="hm">
     <header class="hm-hi"><span>${esc(today)}</span><h2>${hi}</h2></header>
-    <section class="hm-card"><div class="hm-h"><h3>Señales</h3><button class="lnk" type="button" data-sig>+ Añadir</button></div><div id="hmSig"><p class="empty"><span class="spin"></span></p></div><button class="hm-all" type="button" data-go="lbx" hidden>Ver todas las señales →</button></section>
+    <section class="hm-card"><div class="hm-h"><h3>Signals inbox</h3><button class="lnk" type="button" data-sig>+ Añadir</button></div><div id="hmSig"><p class="empty"><span class="spin"></span></p></div><button class="hm-all" type="button" data-go="lbx" hidden>Ver todas las señales →</button></section>
     <section class="hm-card"><div class="hm-h"><h3>Mensajes</h3></div><div id="hmMsg"><p class="empty"><span class="spin"></span></p></div><button class="hm-all" type="button" data-go="messages" hidden>Ver todos los mensajes →</button></section>
     <section class="hm-quick">
       <button type="button" data-new><svg class="hm-ic" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 3.5h10.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z M6 3.5v17 M4 7.5h3.5M4 12h3.5M4 16.5h3.5 M10.5 8h4.5M10.5 11h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Artículo nuevo</b><span>Escribir en el Journal</span></button>
@@ -1371,7 +1385,7 @@ async function homeView(){
       const [r, b] = await Promise.all([api({action: "read", path: "content/livingbook/inbox.json"}), api({action: "read", path: "content/livingbook/book.json"})]);
       JSON.parse(b.text).chapters.forEach((c) => chapters[c.slug] = c.title);
       const pend = (JSON.parse(r.text).items || []).filter((x) => (x.status || "pending") === "pending").sort((a, b) => String(b.received).localeCompare(String(a.received)));
-      V.querySelector(".hm-card h3").innerHTML = `Señales${pend.length ? ` <i class="hm-n">${pend.length}</i>` : ""}`;
+      V.querySelector(".hm-card h3").innerHTML = `Signals inbox${pend.length ? ` <i class="hm-n">${pend.length}</i>` : ""}`;
       V.querySelector('.hm-all[data-go="lbx"]').hidden = !pend.length;
       if (!pend.length) { box.innerHTML = `<p class="hm-empty">No hay señales nuevas. Mañana a las 7:47 llegan las del día.</p>`; return; }
       box.innerHTML = pend.slice(0, 4).map((x) => `<button class="hm-row" type="button" data-id="${esc(x.id)}"><span class="hm-meta">${esc(chapters[x.chapter] || x.chapter)}</span><b>${esc(x.headline || x.why || x.text)}</b></button>`).join("");
@@ -1401,7 +1415,7 @@ async function lbSignalNew(){
   let book; try { book = JSON.parse((await api({action: "read", path: "content/livingbook/book.json"})).text); } catch (e) { failView(e, lbSignalNew); return; }
   const today = new Date().toISOString().slice(0, 10);
   view().innerHTML = `<div class="ibd">
-    <button class="back" type="button" data-back>← Señales</button>
+    <button class="back" type="button" data-back>← Signals inbox</button>
     <h2>Añadir una señal</h2>
     <p class="hint">Una noticia, un estudio o un report que has visto tú. Queda subrayada en el capítulo hasta que la aceptes.</p>
     <label class="field"><span>Enlace</span><input class="inp" type="url" data-f="url" placeholder="https://"></label>
@@ -1489,7 +1503,7 @@ async function lbInbox(openId){
       return html.map((p) => `<p>${p}</p>`).join("");
     };
     view().innerHTML = `<div class="ibd">
-      <button class="back" type="button" data-back>← Señales</button>
+      <button class="back" type="button" data-back>← Signals inbox</button>
       <p class="ibmeta"><span>${esc(chName(x.chapter))}</span><span>${esc(x.received || "")}</span></p>
       <h2>${esc(headline(x))}</h2>
       ${x.why && x.headline ? `<p class="ibwhy">${esc(x.why)}</p>` : ""}
@@ -1555,7 +1569,7 @@ async function lbInbox(openId){
         Object.assign(x, {status: "accepted", decided: new Date().toISOString().slice(0, 10), chapter, accepted_text: after.trim(), source: {...s, ...src, verified: true}});
         await saveInbox("Admin: Living Report · señal aceptada");
         const ch = book.chapters.find((c) => c.slug === chapter);
-        view().innerHTML = `<div class="ibd"><p class="ok">Añadida al borrador de «${esc(ch ? ch.title : chapter)}». Saldrá en la web cuando publiques el capítulo.</p><div class="acts"><button class="btn ghost small" type="button" data-back>← Señales</button><button class="btn small" type="button" data-go>Abrir el capítulo</button></div></div>`;
+        view().innerHTML = `<div class="ibd"><p class="ok">Añadida al borrador de «${esc(ch ? ch.title : chapter)}». Saldrá en la web cuando publiques el capítulo.</p><div class="acts"><button class="btn ghost small" type="button" data-back>← Signals inbox</button><button class="btn small" type="button" data-go>Abrir el capítulo</button></div></div>`;
         view().querySelector("[data-back]").onclick = () => lbInbox();
         view().querySelector("[data-go]").onclick = () => { state.tab = "lb"; paintTabs(); lbChapter(ch); };
       } catch (e) { yes.textContent = "Añadir al capítulo"; no.disabled = false; check(); toast(errMsg(e), 6000); }
@@ -1566,7 +1580,8 @@ async function lbList(){
   document.body.classList.remove("pfull", "p1row");
   loading();
   let book; try { const r = await api({action: "read", path: "content/livingbook/book.json"}); book = JSON.parse(r.text); } catch (e) { failView(e, lbList); return; }
-  view().innerHTML = `<div class="list">${book.chapters.map((c) => `<button class="item lbrow" type="button" data-s="${esc(c.slug)}"><i class="lbdot" style="background:${esc(c.color)}"></i><span><b>${esc(c.n)} · ${esc(c.title)}</b><small>${c.closed && c.closed.date ? "Cerrado" : esc(c.dek || "")}</small></span></button>`).join("")}</div>`;
+  view().innerHTML = `<div class="list">${book.chapters.map((c) => `<button class="item lbrow" type="button" data-s="${esc(c.slug)}"><i class="lbdot" style="background:${esc(c.color)}"></i><span><b>${esc(c.n)} · ${esc(c.title)}</b><small>${c.closed && c.closed.date ? "Cerrado" : esc(c.dek || "")}</small></span></button>`).join("")}</div>
+    <p class="lbl hubsep">Marca</p><div class="list">${hubRow("lbi", "Branding del report", "Títulos, portada, fotos y colores de los capítulos")}</div>`;
   view().querySelectorAll(".lbrow").forEach((b) => b.onclick = () => lbChapter(book.chapters.find((c) => c.slug === b.dataset.s)));
 }
 /* ---------- Living Report: edit a chapter on top of the page, with proposed signals underlined until accepted ---------- */
@@ -1604,7 +1619,7 @@ async function lbChapter(ch){
   let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
 
   view().innerHTML = `<div class="lbw">
-    <div class="lbw-bar"><button class="back" type="button" data-back>← Capítulos</button>
+    <div class="lbw-bar"><button class="back" type="button" data-back>← Report editor</button>
       <div class="lbw-t"><span class="lbl">Capítulo ${esc(ch.n)}</span><b>${esc(ch.title)}</b></div>
       <div class="lbw-acts"><button class="btn ghost small" type="button" data-props hidden></button><button class="btn ghost small" type="button" data-list>Lista de bloques</button><button class="btn small" type="button" data-pub>Publicar…</button></div></div>
     <p class="hint lbw-h">Toca un texto para escribir encima. Lo <u>subrayado</u> son señales propuestas: tócalas para aceptarlas o descartarlas. Fotos, tablas y listas se editan al tocarlas.</p>
@@ -1886,7 +1901,7 @@ async function lbIndex(){
   const save = async () => { const w = await api({action: "write", path, sha, content: JSON.stringify(d), message: "Admin: Living Report · índice"}); sha = w.sha; d.chapters.forEach((c) => known.add(c.slug)); };
   let hist = null; const mark = () => { setDirty(save); if (hist) hist.push(); };
   const render = () => {
-    view().innerHTML = `<p class="hint">Títulos, entradillas, fotos y colores de los capítulos. En inglés.</p>
+    view().innerHTML = `${backBtn("lb")}<p class="hint">Títulos, entradillas, fotos y colores de los capítulos. En inglés.</p>
     ${lbField("", ["subtitle", "str", "Subtítulo"], d.subtitle)}
     ${lbField("", ["tagline", "str", "Lema"], d.tagline)}
     ${lbField("", ["demo", "bool", "Edición de prototipo (franja arriba)"], d.demo)}
@@ -1929,7 +1944,7 @@ async function brandEdit(){
   let r; try { r = await api({action: "read", path: "content/theme.json"}); } catch (e) { view().innerHTML = '<p class="empty">' + esc(errMsg(e)) + '</p>'; return; }
   const t = JSON.parse(r.text); let sha = r.sha;
   const mark = () => setDirty(async () => { const w = await api({action: "write", path: "content/theme.json", sha, content: JSON.stringify(t), message: "Admin: edita la marca"}); sha = w.sha; });
-  view().innerHTML = `
+  view().innerHTML = `${backBtn("pages")}
   <div class="colors">${Object.entries(t.colors).map(([k, v]) => `<div class="card"><input type="color" data-c="${k}" value="${esc(v)}"><div><b style="font:400 18px var(--serif);color:var(--deep)">${COLOR_NAMES[k] || k}</b><br><input class="inp" style="padding:6px 10px;margin-top:4px;width:110px" data-h="${k}" value="${esc(v)}"></div></div>`).join("")}</div>
   <div class="fonts">${["serif", "sans"].map((k) => `<label class="field"><span>${k === "serif" ? "Letra de los títulos" : "Letra del texto"}</span>
     <select class="inp fsel" data-f="${k}">${Object.entries(FONT_CHOICES[k]).map(([grp, list]) => `<optgroup label="${grp}">${list.map((n) => `<option ${n === t.fonts[k] ? "selected" : ""}>${n}</option>`).join("")}</optgroup>`).join("")}</select>
