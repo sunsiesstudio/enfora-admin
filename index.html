@@ -1418,7 +1418,7 @@ async function homeView(){
       const pend = (JSON.parse(r.text).items || []).filter((x) => (x.status || "pending") === "pending").sort((a, b) => String(b.received).localeCompare(String(a.received)));
       V.querySelector(".hm-card h3").innerHTML = `Signals inbox${pend.length ? ` <i class="hm-n">${pend.length}</i>` : ""}`;
       V.querySelector('.hm-all[data-go="lbx"]').hidden = !pend.length;
-      if (!pend.length) { box.innerHTML = `<p class="hm-empty">No hay señales nuevas. Mañana a las 7:47 llegan las del día.</p>`; return; }
+      if (!pend.length) { box.innerHTML = `<p class="hm-empty">No hay señales nuevas.</p>`; return; }
       box.innerHTML = pend.slice(0, 4).map((x) => `<button class="hm-row" type="button" data-id="${esc(x.id)}"><span class="hm-meta">${esc(chapters[x.chapter] || x.chapter)}</span><b>${esc(x.headline || x.why || x.text)}</b></button>`).join("");
       box.querySelectorAll(".hm-row").forEach((el) => el.onclick = () => { state.tab = "lbx"; paintTabs(); lbInbox(el.dataset.id); });
     } catch (e) { box.innerHTML = `<p class="hm-empty">No se han podido cargar.</p>`; }
@@ -1505,7 +1505,7 @@ async function lbInbox(openId){
   const pend = ib.items.filter((x) => (x.status || "pending") === "pending").sort((a, b) => String(b.received).localeCompare(String(a.received)));
   const headline = (x) => x.headline || x.why || x.text;
   if (openId) { const x = pend.find((i) => i.id === openId); if (x) return ibxDetail(x); }
-  if (!pend.length) { view().innerHTML = `<div class="setup"><h3>No hay señales nuevas</h3><p>Cada mañana Claude busca novedades para dos capítulos y las deja aquí, con su fuente, para que decidas cuáles entran en el report.</p><button class="btn small" type="button" data-addsig>+ Añadir una señal</button></div>`; view().querySelector("[data-addsig]").onclick = lbSignalNew; return; }
+  if (!pend.length) { view().innerHTML = `<div class="setup"><h3>No hay señales nuevas</h3><button class="btn small" type="button" data-addsig>+ Añadir una señal</button></div>`; view().querySelector("[data-addsig]").onclick = lbSignalNew; return; }
   view().innerHTML = `<div class="acts" style="justify-content:flex-end;margin:0 0 12px"><button class="btn ghost small" type="button" data-addsig>+ Añadir una señal</button></div><div class="ibl">${pend.map((x) => `<button class="ibrow" type="button" data-id="${esc(x.id)}">
       <span class="ibmeta"><span>${esc(chName(x.chapter))}</span><span>${esc(x.received || "")}</span></span>
       <b>${esc(headline(x))}</b>
