@@ -1287,7 +1287,8 @@ async function messagesView(openId){
     failView(e, messagesView); return;
   }
   state.unread = items.filter((m) => !m.read).length; paintTabs();
-  if (!items.length) { view().innerHTML = '<div class="setup"><h3>Aún no hay mensajes</h3><p>Cuando alguien escriba desde el formulario de la web, aparecerá aquí.</p></div>'; return; }
+  const none = () => { view().innerHTML = '<div class="setup"><h3>No hay mensajes</h3></div>'; };
+  if (!items.length) { none(); return; }
   view().innerHTML = `<div class="msgs">${items.map((m, i) => `<article class="msg${m.read ? "" : " new"}" data-i="${i}">
     <button type="button" class="mh"><span class="dot"></span><span class="mw"><b>${esc(m.name)}</b><small>${esc(m.place || m.email)}</small></span><time>${esc(fmtDate(m.createdAt))}</time></button>
     <div class="mb" hidden>
@@ -1301,7 +1302,7 @@ async function messagesView(openId){
       if (!b.hidden && !m.read) { m.read = true; el.classList.remove("new"); state.unread = Math.max(0, (state.unread || 1) - 1); paintTabs(); api({action: "messageRead", id: m.id, read: true}).catch(() => {}); } };
     el.querySelector("[data-unread]").onclick = () => { m.read = false; el.classList.add("new"); el.querySelector(".mb").hidden = true; state.unread = (state.unread || 0) + 1; paintTabs(); api({action: "messageRead", id: m.id, read: false}).catch(() => {}); };
     if (openId && m.id === openId) setTimeout(() => { el.querySelector(".mh").click(); el.scrollIntoView({block: "start"}); }, 0);
-    el.querySelector("[data-del]").onclick = async () => { if (!confirm("¿Borrar este mensaje?")) return; try { await api({action: "messageDelete", id: m.id}); el.remove(); if (!m.read) { state.unread--; paintTabs(); } } catch (e) { toast(errMsg(e), 6000); } };
+    el.querySelector("[data-del]").onclick = async () => { if (!confirm("¿Borrar este mensaje?")) return; try { await api({action: "messageDelete", id: m.id}); el.remove(); if (!m.read) { state.unread--; paintTabs(); } const list = view().querySelector(".msgs"); if (list && !list.children.length) none(); } catch (e) { toast(errMsg(e), 6000); } };
   });
 }
 
