@@ -264,6 +264,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .lbdot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;vertical-align:-1px;margin-right:4px}
 .list.plain{gap:0}.list.plain .item{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 0}.list.plain .item b{font-size:24px}@media(hover:hover){.list.plain .item:hover b{color:var(--rose)}}
 .hub{grid-template-columns:1fr auto}.hub i{font:400 20px/1 var(--serif);color:var(--rose);font-style:normal}.hub small{display:block;margin-top:3px}.hubsep{margin:34px 0 4px}
+.list.plain .item[data-tab="journal"]{background:var(--paper);border:1px solid var(--rose);border-radius:16px;padding:16px;margin-bottom:10px}
 .item.lbrow{grid-template-columns:24px 1fr;align-items:center}.lbrow .lbdot{width:22px;height:22px;margin:0}
 .lbpub{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 18px}
 .lbchk{display:flex!important;gap:10px;align-items:flex-start}.lbchk input{margin-top:3px;flex:none}.lbchk span{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}.lbchk small{display:block;color:var(--taupe);font-size:11px;margin-top:3px}
@@ -1006,7 +1007,7 @@ const hubRow = (tab, title, note) => `<button class="item hub" type="button" dat
 const BACK_TO = {pages: "Editor", demos: "Demos", lb: "Report editor"};
 const backBtn = (tab) => `<button class="back" type="button" data-tab="${tab}">← ${BACK_TO[tab]}</button>`;
 function pagesHub(){
-  view().innerHTML = `<div class="list plain">${hubRow("p:index", "Home")}${hubRow("journal", "Journal", "Artículos y borradores")}${PAGE_ORDER.slice(1).concat(LEGAL_PAGES).map((k) => hubRow("p:" + k, PAGE_NAMES[k])).join("")}</div>
+  view().innerHTML = `<div class="list plain">${hubRow("journal", "Journal")}${hubRow("p:index", "Home")}${PAGE_ORDER.slice(1).concat(LEGAL_PAGES).map((k) => hubRow("p:" + k, PAGE_NAMES[k])).join("")}</div>
     <p class="lbl hubsep">Marca</p><div class="list plain">${hubRow("brand", "Branding", "Colores y letras de toda la web")}</div>`;
 }
 function demosHub(){ view().innerHTML = `<div class="list plain">${DEMOS.map(([k, t]) => hubRow("d:" + k, t, (DEMO_PAGES[k] || []).length > 1 ? DEMO_PAGES[k].length + " páginas" : "1 página")).join("")}</div>`; }
