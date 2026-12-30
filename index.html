@@ -265,6 +265,9 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .list.plain{gap:0}.list.plain .item{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 0}.list.plain .item b{font-size:24px}@media(hover:hover){.list.plain .item:hover b{color:var(--rose)}}
 .hub{grid-template-columns:1fr auto}.hub i{font:400 20px/1 var(--serif);color:var(--rose);font-style:normal}.hub small{display:block;margin-top:3px}.hubsep{margin:34px 0 4px}
 .list.plain .item[data-tab="journal"]{background:var(--paper);border:1px solid var(--rose);border-radius:16px;padding:16px;margin-bottom:10px}
+.jg{margin-bottom:34px}.jg h3{font:400 24px/1.2 var(--serif);color:var(--deep);margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)}.jg h3 span{font:400 13px var(--sans);color:var(--taupe);margin-left:4px}
+.jl{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}.jo{flex:1;min-width:0;display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;background:none;border:0;padding:14px 0;text-align:left;cursor:pointer;font:inherit}.jo img{width:64px;height:48px;object-fit:cover;border-radius:6px;background:var(--line)}.jo b{display:block;font:400 18px/1.2 var(--serif);color:var(--deep)}.jo small{display:block;margin-top:4px;color:var(--taupe);font-size:12px}
+.ja{flex:none;min-height:44px;min-width:64px;background:none;border:0;padding:0 0 0 6px;cursor:pointer;font:400 13px var(--sans);color:var(--rose);text-align:right}@media(hover:hover){.jo:hover b{color:var(--rose)}.ja:hover{text-decoration:underline}}
 .item.lbrow{grid-template-columns:24px 1fr;align-items:center}.lbrow .lbdot{width:22px;height:22px;margin:0}
 .lbpub{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 18px}
 .lbchk{display:flex!important;gap:10px;align-items:flex-start}.lbchk input{margin-top:3px;flex:none}.lbchk span{text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink)}.lbchk small{display:block;color:var(--taupe);font-size:11px;margin-top:3px}
@@ -452,7 +455,7 @@ const SITE = "https://enforastudio.com/";
 const RAW = "https://raw.githubusercontent.com/sunsiesstudio/enfora-studio/main/";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const CATS = {ai:"IA", booking:"Reserva", brand:"Marca", case:"Caso (hotel concepto)", geo:"GEO", spas:"Spas", studio:"Estudio", weddings:"Bodas"};
+const CATS = {ai:"IA", booking:"Reserva", brand:"Marca", case:"Caso", geo:"GEO", spas:"Spas", studio:"Estudio", trends:"Tendencias", ux:"UX/UI", weddings:"Bodas"};
 const LANGS = [["es","Castellano"],["ca","Català"],["en","English"]];
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
@@ -649,10 +652,27 @@ function journalView(){
   at("journal", journalList);
   document.body.classList.remove("pfull", "p1row");
   const today = new Date().toISOString().slice(0, 10);
+  const day = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", {day: "numeric", month: "short", ...(d.slice(0, 4) !== today.slice(0, 4) ? {year: "numeric"} : {})});
+  const st = (p) => p.archived ? "arch" : p.draft ? "draft" : (p.date || "") > today ? "soon" : "live";
+  const row = (f) => { const p = f.json, s = st(p), t = p.es && p.es.title || p.slug, i = JFILES.indexOf(f);
+    const when = {live: p.date && day(p.date), soon: p.date && "Sale el " + day(p.date).replace(/ \d{4}$/, ""), draft: "Sin publicar", arch: ""}[s];
+    return `<div class="jl"><button class="jo" type="button" data-i="${i}"><img src="${esc(imgUrl(p.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(t)}</b><small>${esc([when, CATS[p.cat] || p.cat].filter(Boolean).join(" · "))}</small></span></button>${s === "draft" ? "" : `<button class="ja" type="button" data-a="${i}" aria-label="${s === "arch" ? "Publicar hoy" : "Archivar"}: ${esc(t)}">${s === "arch" ? "Publicar" : "Archivar"}</button>`}</div>`; };
+  const group = (name, s, up) => { const l = JFILES.filter((f) => st(f.json) === s); if (up) l.reverse(); return l.length ? `<section class="jg"><h3>${name} <span>${l.length}</span></h3>${l.map(row).join("")}</section>` : ""; };
   view().innerHTML = `${backBtn("pages")}<div class="head jtop"><button class="btn" id="newPost" type="button">+ Nuevo artículo</button></div>
-  <div class="list">${JFILES.map((f, i) => `<button class="item" type="button" data-i="${i}"><img src="${esc(imgUrl(f.json.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${esc(f.json.es && f.json.es.title || f.json.slug)}</b><small>${esc(f.json.date)} · ${esc(CATS[f.json.cat] || f.json.cat || "")}</small></span>${f.json.draft ? '<span class="tag">Borrador</span>' : ((f.json.date || "") > today ? '<span class="tag">Programado</span>' : "")}</button>`).join("")}</div>`;
-  view().querySelectorAll(".item").forEach((b) => b.addEventListener("click", () => { const f = JFILES[+b.dataset.i]; const live = !f.json.draft && (f.json.date || "") <= today; live ? postView(f) : postEdit(f); }));
+  ${group("Publicados", "live")}${group("Programados", "soon", true)}${group("Borradores", "draft")}${group("Archivados", "arch")}`;
+  view().querySelectorAll(".jo").forEach((b) => b.addEventListener("click", () => { const f = JFILES[+b.dataset.i], s = st(f.json); s === "live" || (s !== "draft" && f.json.linked) ? postView(f) : postEdit(f); }));
+  view().querySelectorAll(".ja").forEach((b) => b.addEventListener("click", () => archivePost(JFILES[+b.dataset.a], b)));
   $("#newPost").addEventListener("click", () => postEdit(null));
+}
+/* Archived posts leave the Journal; their page stays online ("linked") so links from other pages keep working. */
+async function archivePost(f, btn){
+  const p = structuredClone(f.json), back = !!p.archived;
+  if (back) { delete p.archived; p.date = new Date().toISOString().slice(0, 10); } else { p.archived = true; p.linked = true; }
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  try { const r = await api({action: "write", path: f.path, sha: f.sha, content: JSON.stringify(p), message: (back ? "Admin: publica artículo " : "Admin: archiva artículo ") + p.slug});
+    f.sha = r.sha; f.json = p; JFILES.sort((a, b) => (b.json.date || "").localeCompare(a.json.date || "") || (b.json.order || 0) - (a.json.order || 0));
+    const y = scrollY; journalView(); scrollTo(0, y); toast(back ? "Publicado. Sale en la web en unos minutos." : "Archivado. Desaparece del Journal en unos minutos.", 4000);
+  } catch (e) { btn.disabled = false; btn.textContent = back ? "Publicar" : "Archivar"; toast(errMsg(e), 6000); }
 }
 function journalOnWeb(){
   const L = curLang(), today = new Date().toISOString().slice(0, 10);
@@ -691,7 +711,7 @@ function postView(file){
       <label class="field"><span>Fecha</span><input class="inp" type="date" data-k="date" value="${esc(p.date)}"></label>
       <label class="field"><span>Categoría</span><select class="inp" data-k="cat">${Object.entries(CATS).map(([v, t]) => `<option value="${v}" ${p.cat === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <label class="field"><span>Minutos de lectura</span><input class="inp" type="number" min="1" data-k="read" value="${esc(p.read)}"></label>
-      <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="draft" ${p.draft ? "checked" : ""}> <span style="margin:0">Borrador: quitarlo de la web</span></label>
+      <label class="field" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="archived" ${p.archived ? "checked" : ""}> <span style="margin:0">Archivado: no sale en el Journal</span></label>
       
       <button class="btn ghost small danger" id="del" type="button" style="margin-top:18px">Borrar artículo</button></div></div>`;
   paintTabs();
@@ -699,7 +719,7 @@ function postView(file){
   $("#pBack").onclick = () => { if (leaveOk()) { clean(); journalView(); } };
   const sheet = $("#sheet"); $("#pSet").onclick = () => sheet.hidden = false; $("#shOk").onclick = () => sheet.hidden = true;
   sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.hidden = true; });
-  sheet.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; mark(); }));
+  sheet.querySelectorAll("[data-k]").forEach((el) => el.addEventListener("input", () => { const k = el.dataset.k; p[k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; if (k === "archived") { if (el.checked) p.linked = true; else delete p.archived; } mark(); }));
   $("#del").onclick = async () => { if (!confirm("¿Borrar este artículo? No se puede deshacer desde aquí.")) return;
     try { await api({action: "delete", path: file.path, sha}); clean(); toast("Artículo borrado. Desaparece de la web en unos minutos."); JFILES = JFILES.filter((f) => f !== file); journalView(); } catch (e) { toast(errMsg(e), 6000); } };
   const ibar = $("#ibar");
