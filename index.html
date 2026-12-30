@@ -321,11 +321,11 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ibmeta{display:flex;justify-content:space-between;gap:10px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--taupe);margin:0}
 .ibsrc{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--taupe)}
 .ibsrc .dot{width:7px;height:7px;border-radius:50%;background:#7aa27f}.ibsrc .dot.no{background:#c9583f}
-.ibd{display:grid;gap:16px}
+.ibd{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .ibd .back{justify-self:start}
 .ibd h2{font:400 30px/1.12 var(--serif);margin:0}
 .ibwhy{margin:0;font-size:14px;line-height:1.6}
-.ibsource,.ibext{display:grid;gap:8px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.ibsource,.ibext{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-wrap:anywhere;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
 .ibsource .lab,.ibext .lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--taupe)}
 .ibsource b{font:400 20px/1.2 var(--serif)}
 .ibsource span{font-size:13px;line-height:1.45}
@@ -334,7 +334,7 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .ibgo{display:grid;place-items:center;width:44px;height:44px;margin:-12px -12px -12px 0;color:var(--wine)}
 .ibcav{font-size:13px;line-height:1.5;margin:4px 0 0}.ibsource .ibcav b,.lbp-src .ibcav b{display:block;font:400 11px/1.4 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--taupe);margin-bottom:2px}
 .ibprev{font:400 19px/1.5 var(--serif);color:var(--ink);background:#fff;border-radius:12px;padding:6px 16px}
-.ibprev p{margin:12px 0}
+.ibprev p{margin:12px 0}.ibprev .src{font:400 12px/1.6 var(--sans);color:var(--taupe)}
 .ibprev mark{background:linear-gradient(transparent 58%,#F3D57A 58%);color:inherit;padding:0 1px}
 .ibd .ok,.ibd .warn{font-size:12px;border-radius:10px;padding:8px 10px;margin:0}
 .ibd .ok{color:#2f5a3a;background:#e6f0e3}.ibd .warn{color:#8a2b1a;background:#fbe9e4}
@@ -1533,10 +1533,15 @@ async function lbInbox(openId){
     const before = pl.before && curText.includes(pl.before) ? pl.before : "";
     let after = pl.after || x.text;
     const stale = pl.before && !before;
+    /* links read as their name here, the address only shows in the editor; a change may run over several paragraphs */
+    const named = (t) => String(t || "").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, "$1");
     const preview = () => {
-      const paras = curText.split(/\n\n+/);
-      const html = before ? paras.map((p) => p === before ? ibxDiff(before, after) : esc(p)) : paras.map(esc).concat([ibxDiff("", after)]);
-      return html.map((p) => `<p>${p}</p>`).join("");
+      const [pre, post] = before ? [curText.slice(0, curText.indexOf(before)), curText.slice(curText.indexOf(before) + before.length)] : [curText.replace(/\s+$/, "") + (curText ? "\n\n" : ""), ""];
+      let on = false;
+      return (esc(named(pre)) + ibxDiff(named(before), named(after)) + esc(named(post))).split(/\n\n+/).map((t) => {
+        const html = (on ? "<mark>" : "") + t; on = html.lastIndexOf("<mark>") > html.lastIndexOf("</mark>");
+        return html.trim() ? `<p${/^(<mark>)?\s*Sources?: /.test(html) ? ' class="src"' : ""}>${html}${on ? "</mark>" : ""}</p>` : "";
+      }).join("");
     };
     view().innerHTML = `<div class="ibd">
       <button class="back" type="button" data-back>← Signals inbox</button>
