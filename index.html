@@ -349,6 +349,9 @@ header.top .row{gap:12px}.hlogo{height:26px;width:auto;margin-left:auto;margin-r
 .sheet.ibed .sh-in{display:flex;flex-direction:column;height:100%;max-height:none;border-radius:0;box-shadow:none}
 .ibed .sh-top{flex:none}.ibed .inp{flex:1;min-height:0;resize:none;font:400 20px/1.5 var(--serif)!important}
 .hm{display:grid;gap:18px}
+body.hotel .pback,body.hotel #view .back{display:none}
+.hu-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.hu-r span{min-width:0}.hu-r b{display:block;font:400 19px/1.25 var(--serif);overflow-wrap:anywhere}.hu-r small{color:var(--taupe)}
+.hu-x{flex:none;border:0;background:none;color:var(--taupe);padding:12px;margin-right:-12px;cursor:pointer}#huF{display:grid;gap:14px;margin-top:20px}#huF .field{margin:0}
 .hm-hi span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--taupe)}
 .hm-hi h2{font:400 40px/1.05 var(--serif);margin:6px 0 0;color:var(--wine)}
 .hm-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:16px 16px 6px}
@@ -531,8 +534,11 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) return;
   $("#whoEmail").textContent = user.email;
   // only emails on the list can use the admin; anyone else is signed out straight away
-  try { await api({action: "whoami"}); }
-  catch (e) { if (/permission|acceso/i.test(String(e && (e.code || e.message)))) { await signOut(auth); $("#login").hidden = false; $("#app").hidden = true; const m = document.querySelector("#login .msg"); if (m) m.textContent = "Este email no tiene acceso. Pide a Enfora que te dé acceso."; return; } }
+  // a hotel only gets its own website: no menu sections, no messages
+  state.hotel = null; document.body.classList.remove("hotel");
+  try { state.hotel = (await api({action: "whoami"})).hotel || null; }
+  catch (e) { if (/permission|acceso/i.test(String(e && (e.code || e.message)))) { await signOut(auth); $("#login").hidden = false; $("#app").hidden = true; const m = document.querySelector("#login .msg"); if (m) m.textContent = "Este email no tiene acceso. Pide a Enfora que te dé acceso."; return; } failView(e, () => location.reload()); return; }
+  if (state.hotel) { document.body.classList.add("hotel"); trail = []; pos = -1; const w = document.querySelector(".dr-foot a"); if (w) w.href = SITE + state.hotel + "/"; show("d:" + state.hotel); return; }
   show(state.tab);
   api({action: "messages"}).then((r) => { state.unread = r.items.filter((m) => !m.read).length; paintTabs(); }).catch(() => {});
 });
@@ -556,9 +562,9 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-save]"))
 function paintSave(){ document.querySelectorAll("[data-save]").forEach((b) => b.classList.toggle("dirty", !!state.dirty)); }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (!b) return; if (b.dataset.tab === state.tab && b.dataset.tab === "brand") return; if (leaveOk()) { clean(); show(b.dataset.tab); } });
 // the menu: a few sections; Editor, Report editor and Demos open a list to choose from
-const TABS = () => [["home", "Inicio"], ["pages", "Editor"], ["lb", "Report editor"], ["lbx", "Signals inbox"], ["demos", "Demos"], ["messages", "Mensajes"], ["stats", "Estadísticas"]];
+const TABS = () => state.hotel ? [["d:" + state.hotel, "Mi web"]] : [["home", "Inicio"], ["pages", "Editor"], ["lb", "Report editor"], ["lbx", "Signals inbox"], ["demos", "Demos"], ["messages", "Mensajes"], ["stats", "Estadísticas"]];
 const DEMOS = [["undone", "Undone"], ["sol-de-mar", "Sol de Mar"], ["endins", "Endins"]];
-const parentTab = (t) => t.startsWith("p:") || t === "journal" || t === "brand" ? "pages" : t.startsWith("d:") ? "demos" : t === "lbi" ? "lb" : t;
+const parentTab = (t) => state.hotel ? t : t.startsWith("p:") || t === "journal" || t === "brand" ? "pages" : t.startsWith("d:") ? "demos" : t === "lbi" ? "lb" : t;
 const tabName = (t) => t.startsWith("p:") ? PAGE_NAMES[t.slice(2)] || t.slice(2) : t.startsWith("d:") ? (DEMOS.find(([k]) => k === t.slice(2)) || [0, t.slice(2)])[1]
   : {journal: "Journal", brand: "Branding", lbi: "Branding"}[t] || (TABS().find(([k]) => k === t) || [0, ""])[1];
 function paintTabs(){ document.querySelectorAll("[data-web]").forEach((x) => x.href = state.tab.startsWith("d:") ? SITE + state.tab.slice(2) + "/" + (state.demoPage || "index") + ".html" : state.tab === "lb" || state.tab === "lbi" ? SITE + "livingreport/" : SITE + "es/" + (state.tab === "journal" ? "blog/index.html" : state.tab.startsWith("p:") && state.tab !== "p:index" ? state.tab.slice(2) + ".html" : "")); document.querySelectorAll(".curname").forEach((n) => n.textContent = tabName(state.tab));
@@ -587,6 +593,7 @@ addEventListener("popstate", (ev) => {
 // loads the data of a screen; if you have already gone somewhere else, the late answer is ignored
 const vapi = async (...a) => { const n = navId, gone = new Promise(() => {}); try { const r = await api(...a); return n === navId ? r : gone; } catch (e) { if (n !== navId) return gone; throw e; } };
 function show(tab){
+  if (state.hotel) tab = "d:" + state.hotel;
   state.tab = tab; at(tab, () => show(tab)); document.body.classList.remove("pfull", "p1row"); paintTabs();
   if (tab === "menu") pagesList("index", {menu: true}); else if (tab.startsWith("p:")) pagesList(tab.slice(2)); else if (tab.startsWith("d:")) demoEdit(tab.slice(2), "index"); else ({home: homeView, pages: pagesHub, demos: demosHub, journal: journalList, brand: brandEdit, messages: messagesView, stats: statsView, lb: lbList, lbi: lbIndex, lbx: lbInbox})[tab]();
 }
@@ -1030,7 +1037,22 @@ function pagesHub(){
   view().innerHTML = `<div class="list plain">${hubRow("journal", "Journal")}${hubRow("p:index", "Home")}${PAGE_ORDER.slice(1).concat(LEGAL_PAGES).map((k) => hubRow("p:" + k, PAGE_NAMES[k])).join("")}</div>
     <p class="lbl hubsep">Marca</p><div class="list plain">${hubRow("brand", "Branding", "Colores y letras de toda la web")}</div>`;
 }
-function demosHub(){ view().innerHTML = `<div class="list plain">${DEMOS.map(([k, t]) => hubRow("d:" + k, t, (DEMO_PAGES[k] || []).length > 1 ? DEMO_PAGES[k].length + " páginas" : "1 página")).join("")}</div>`; }
+function demosHub(){
+  view().innerHTML = `<div class="list plain">${DEMOS.map(([k, t]) => hubRow("d:" + k, t, (DEMO_PAGES[k] || []).length > 1 ? DEMO_PAGES[k].length + " páginas" : "1 página")).join("")}</div>
+    <p class="lbl hubsep">Acceso de los hoteles</p><div id="hu"><p class="empty"><span class="spin"></span></p></div>`;
+  hotelUsers();
+}
+/* who can come in from each hotel: they see «Mi web» and nothing else */
+async function hotelUsers(){
+  let items; try { items = (await vapi({action: "hotelUsers"})).items; } catch (e) { const b = $("#hu"); if (b) b.innerHTML = `<p class="hm-empty">${esc(errMsg(e))}</p>`; return; }
+  const box = $("#hu"); if (!box) return;
+  const name = (k) => (DEMOS.find(([d]) => d === k) || [0, k])[1];
+  box.innerHTML = `${items.map((u) => `<div class="hu-r"><span><b>${esc(u.email)}</b><small>${esc(name(u.hotel))}</small></span><button type="button" class="hu-x" data-rm="${esc(u.email)}" aria-label="Quitar el acceso a ${esc(u.email)}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`).join("")}
+    <form id="huF"><label class="field"><span>Email del hotel</span><input class="inp" type="email" name="email" autocomplete="off" autocapitalize="off" required></label><label class="field"><span>Hotel</span><select class="inp" name="hotel">${DEMOS.map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("")}</select></label><button class="btn" type="submit">Dar acceso</button></form>`;
+  box.querySelectorAll("[data-rm]").forEach((b) => b.onclick = async () => { if (!confirm("¿Quitar el acceso a " + b.dataset.rm + "?")) return; try { await api({action: "hotelRemove", email: b.dataset.rm}); hotelUsers(); } catch (e) { toast(errMsg(e), 6000); } });
+  $("#huF").onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target, b = f.querySelector(".btn"); b.disabled = true;
+    try { await api({action: "hotelAdd", email: f.email.value, hotel: f.hotel.value}); toast("Ya puede entrar."); hotelUsers(); } catch (e) { toast(errMsg(e), 6000); b.disabled = false; } };
+}
 async function pagesList(open, opts){
   loading();
   const want = open || "index", path = "content/pages/" + want + ".json";
