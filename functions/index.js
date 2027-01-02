@@ -1,11 +1,14 @@
 /* Enfora Studio · admin backend
    One callable function. The admin page (admin.enforastudio.com) signs in with an email link,
    and this function reads and writes the website files in sunsiesstudio/enfora-studio
-   with a GitHub token that never leaves the server. Only allowed emails can use it. */
+   with a GitHub token that never leaves the server. Only allowed emails can use it.
+   Hotels can have their own access (Firestore, collection hotelUsers): they only reach their own pages. */
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {initializeApp} = require("firebase-admin/app");
 const {getFirestore, FieldValue} = require("firebase-admin/firestore");
+const {getAuth} = require("firebase-admin/auth");
 const {GoogleAuth} = require("google-auth-library");
+const {HOTELS, cleanEmail, hotelAllows, mergeHotelEdit} = require("./hotels");
 initializeApp();
 const {defineSecret, defineString} = require("firebase-functions/params");
 
@@ -57,12 +60,43 @@ const unb64 = (s) => Buffer.from(s, "base64").toString("utf8");
 exports.admin = onCall({region: "europe-west1", serviceAccount: "firebase-adminsdk-fbsvc@enfora-admin-ce4f3.iam.gserviceaccount.com", secrets: [GITHUB_TOKEN], cors: ["https://admin.enforastudio.com", /localhost/], maxInstances: 2}, async (req) => {
   const email = (req.auth && req.auth.token && req.auth.token.email || "").toLowerCase();
   const allowed = ALLOWED.value().toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
-  if (!email || !req.auth.token.email_verified || !allowed.includes(email)) {
-    throw new HttpsError("permission-denied", "Este email no tiene acceso al admin.");
-  }
+  const denied = () => new HttpsError("permission-denied", "Este email no tiene acceso al admin.");
+  if (!email || !req.auth.token.email_verified) throw denied();
   const {action, path, content, sha, data, message} = req.data || {};
+  const users = () => getFirestore().collection("hotelUsers");
 
-  if (action === "whoami") return {email};
+  /* ---- a hotel: reads and edits its own pages, and nothing else ---- */
+  if (!allowed.includes(email)) {
+    const key = cleanEmail(email), snap = key ? await users().doc(key).get() : null;
+    const hotel = snap && snap.exists ? snap.data().hotel : null;
+    if (!HOTELS.includes(hotel)) throw denied();
+    if (action === "whoami") return {email, hotel};
+    if (!hotelAllows(hotel, action, path)) throw denied();
+    if (action === "write") {
+      const now = await gh("/contents/" + enc(path) + "?ref=" + BRANCH);
+      if (!sha || sha !== now.sha) throw new HttpsError("aborted", "El archivo ha cambiado mientras editabas. Recarga y vuelve a guardar.");
+      let next; try { next = mergeHotelEdit(hotel, JSON.parse(unb64(now.content)), JSON.parse(content)); } catch (e) { throw new HttpsError("invalid-argument", "El contenido no es válido."); }
+      const r = await gh("/contents/" + enc(path), {method: "PUT", body: JSON.stringify({message: "Hotel " + hotel + ": edita " + path, content: b64(JSON.stringify(next, null, 2) + "\n"), sha, branch: BRANCH,
+        committer: {name: "Enfora Admin", email: "hola@enforastudio.com"}})});
+      return {path, sha: r.content.sha};
+    }
+  } else if (action === "whoami") return {email};
+
+  /* ---- which hotels can come in (only Enfora reaches this point with these actions) ---- */
+  if (action === "hotelUsers") {
+    const snap = await users().get();
+    return {items: snap.docs.map((d) => ({email: d.id, hotel: d.data().hotel}))};
+  }
+  if (action === "hotelAdd" || action === "hotelRemove") {
+    const key = cleanEmail((req.data || {}).email), hotel = (req.data || {}).hotel;
+    if (!key || allowed.includes(key)) throw new HttpsError("invalid-argument", "Ese email no vale para un hotel.");
+    if (action === "hotelRemove") { await users().doc(key).delete(); return {ok: true}; }
+    if (!HOTELS.includes(hotel)) throw new HttpsError("invalid-argument", "Elige un hotel.");
+    // the account has to exist so the hotel can set its password from the sign-in screen
+    try { await getAuth().createUser({email: key}); } catch (e) { if (e.code !== "auth/email-already-exists") throw new HttpsError("internal", "No se ha podido crear el acceso."); }
+    await users().doc(key).set({hotel, createdAt: FieldValue.serverTimestamp()});
+    return {ok: true};
+  }
 
   if (action === "list") {
     if (!LISTABLE.includes(path)) throw new HttpsError("invalid-argument", "Carpeta no permitida.");
